@@ -117,6 +117,15 @@ of data directories. Inspecting and reversible changes are fine.
   `/data` and `custom` at `/data/gitea`, avatars, attachments, LFS and the
   issue indexer silently point at `/data/gitea/...` unless set explicitly. The
   symptom is 404s and broken images.
+- **Forgejo 17 removed the `[gpg]` config section.** Instance commit signing
+  now lives under `[repository.signing]` (`SIGNING_KEY`, `FORMAT`), and the
+  keyring is `GNUPGHOME`, not `[gpg] PATH`. The old keys do nothing, so
+  `SIGNING_KEY` stays at `default`, which reads `commit.gpgsign` /
+  `user.signingkey` from the internal git home (`/data/home`) and finds nothing;
+  PRs then show "This instance has no key to sign this commit with." The
+  instance key is at `/srv/docker/forgejo/data/git/.gnupg`; set `GNUPGHOME`
+  there because Forgejo runs git with `HOME=/data/home`. In env form the dot in
+  the section name is `_0X2E_`.
 - **A dockerd restart leaves the runner and Dockge on a dead socket.** With
   `live-restore: true` containers keep running across `systemctl restart docker`
   (including the one an upgrade triggers), but their bind mount of

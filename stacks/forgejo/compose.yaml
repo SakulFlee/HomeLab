@@ -79,9 +79,21 @@ services:
       FORGEJO__mailer__FROM: forgejo@sakul-flee.de
       FORGEJO__mailer__PASSWD_URI: file:/run/secrets/forgejo_smtp_password
 
-      FORGEJO__gpg__PATH: /data/git/.gnupg
-      FORGEJO__gpg__KEY_ID: D273FC783753BF71CC38F49F96B09A0A3DDB2CD8
-      FORGEJO__gpg__ALGORITHM: openpgp
+      # Forgejo 17 removed the old [gpg] section; it is ignored, so signing
+      # fell back to [repository.signing] SIGNING_KEY=default, which reads
+      # commit.gpgsign/user.signingkey from the internal git home (empty) and
+      # reports "This instance has no key to sign this commit with."
+      # Use the explicit key and the restored keyring instead. The env name
+      # spells the dot in [repository.signing] as _0X2E_ because the section
+      # decoder treats "." as a non-portable character.
+      #
+      # GNUPGHOME replaces [gpg] PATH: Forgejo runs git with HOME=[git]
+      # HOME_PATH (/data/home), so without this gpg would look in
+      # /data/home/.gnupg and not find the key that came over at
+      # /data/git/.gnupg.
+      GNUPGHOME: /data/git/.gnupg
+      FORGEJO__repository_0X2E_signing__SIGNING_KEY: D273FC783753BF71CC38F49F96B09A0A3DDB2CD8
+      FORGEJO__repository_0X2E_signing__FORMAT: openpgp
 
       FORGEJO__service__DISABLE_REGISTRATION: "false"
       FORGEJO__service__REGISTER_EMAIL_CONFIRM: "true"
