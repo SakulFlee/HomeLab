@@ -186,8 +186,10 @@ a failed restore loses nothing.
 ## Backups
 
 ```text
-homelab  02:01   backup.sh     dumps + restic backup + repo snapshot + prune
-homelab  Sun     restic-check  restic check --read-data-subset=10%
+homelab  02:00   backup.sh       dumps + restic backup + photo snapshot + repo snapshot + prune
+homelab  03:30   paperless-export.sh  document_exporter + rsync mirror to the NAS
+homelab  30 min  restic-copy     restic copy to the NAS, then to Dendra
+homelab  Sun     restic-check    restic check on the local and NAS repositories
 Dendra   30 min  pull          restic copy from the homelab (read-only sftp)
 Dendra   03:30   prune         forget --keep-daily 14 --keep-weekly 8 --keep-monthly 12
 Dendra   Sun     check         restic check --read-data-subset=10%
@@ -197,11 +199,23 @@ Dendra   Sun     check         restic check --read-data-subset=10%
   Forgejo, Fluxer and Paperless PostgreSQL databases, asks Hytale for its own
   archive, then backs up `/srv/docker` and the dumps.
 - Excluded: Forgejo's generated archive cache and PGDATA, Fluxer's Postgres and
-  search/NATS/Valkey data, Paperless's PGDATA and derived search index, Ollama's
-  re-downloadable model store, Minecraft's own backups, Hytale logs, the
-  runner, Renovate, and the whole Syncthing tree.
-- Retention: `--keep-daily 14 --keep-weekly 8 --keep-monthly 12` on both
-  repositories.
+  search/NATS/Valkey data, Paperless's PGDATA, derived search index and NAS
+  export mirror, Ollama's re-downloadable model store, Minecraft's own backups,
+  Hytale logs, the runner, Renovate, and the whole Syncthing tree.
+- The NAS photo library is a second, separately tagged snapshot (`--tag nas`).
+  It runs only when `/mnt/nas/personal` is a live cifs mount: an unmounted
+  share is an ordinary directory on the root filesystem, and a snapshot of it
+  would record that every photo had been deleted.
+- Retention: `--keep-daily 14 --keep-weekly 8 --keep-monthly 12` on every
+  repository.
+- `restic-copy.sh` writes two destinations: `/mnt/nas/restic/homelab` (its own
+  password, on-site, survives an NVMe failure) and Dendra. The NAS copy is
+  attempted first; its failure is reported but does not stop the off-box copy.
+- `paperless-export.sh` runs `document_exporter -p -d -nt`, checks the
+  manifest, and mirrors the result to `/mnt/nas/paperless-backup/paperless`
+  with `rsync --delete --max-delete=100`. That directory is a plain, browsable
+  copy with a manifest `document_importer` can restore from; it is not in
+  restic and would not deduplicate there.
 - Dendra's copy sits on the btrfs RAID1 array:
   `/mnt/btrfs-raid1/backups/homelab/restic`. The pull, prune and check scripts
   are versioned in `scripts/dendra/` and installed to `~/.local/bin` on Dendra
@@ -216,7 +230,8 @@ Dendra   Sun     check         restic check --read-data-subset=10%
 - The Dendra copy is pulled by Dendra, using a dedicated key restricted to
   read-only sftp (`command="internal-sftp -R",restrict`). The homelab has no
   credential that can reach Dendra.
-- `restic copy` does not propagate deletions; Dendra prunes its own repository.
+- `restic copy` does not propagate deletions; every destination prunes its own
+  repository.
 
 Restore drill (safe, read-only):
 
@@ -227,6 +242,35 @@ sudo restic -r /srv/backup/restic \
 ```
 
 See [restore.md](restore.md) for the full procedure.
+
+## NAS
+
+The UGREEN DH2300 is a storage appliance, not a second server: 2x 4 TB in a
+btrfs mirror, 4 GB RAM, one 1GbE port, no Docker and no SSH. It runs UGOS, the
+UGREEN apps (Photos, Music, Theater, Comics) and the `snapshot`/`version` apps;
+everything else runs on the homelab.
+
+| share | mounted at | mode | used by |
+| --- | --- | --- | --- |
+| `personal_folder` | `/mnt/nas/personal` | rw | Photos source, desktops |
+| `Media` | `/mnt/nas/media` | rw | Theater; \*arr when added |
+| `Restic` | `/mnt/nas/restic` | rw | on-site restic repository |
+| `Paperless-Backup` | `/mnt/nas/paperless-backup` | rw | the exporter mirror |
+
+- Transport is **SMB only**. UGOS offers NFSv3 and nothing newer, so NFS was
+  not used; it would also need per-share IP rules.
+- The credentials file needs `domain=WORKGROUP`. `mount.cifs` sends no domain
+  by default and UGOS rejects the session setup without one; `smbclient` fills
+  in `WORKGROUP` itself, which is why it appears to work while the mount does
+  not. See the sharp edges in `AGENTS.md`.
+- Snapshots: daily on `personal` and `Paperless-Backup`. Not on `Media`: it is
+  write-once and large, and a snapshot would pin every deleted movie until it
+  ages out. File versions: enabled on the KeePass folder only (`save_number`
+  32).
+- The NAS is not reachable from outside; it is LAN-only and reached through
+  WireGuard when remote. No UGREENlink, no port forwarding, no SSH.
+- Losing the NAS loses live media and photos but not the homelab: the photo
+  library is in restic, and `/srv/backup` still holds the primary repository.
 
 ## Cleanup
 

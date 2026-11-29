@@ -29,6 +29,7 @@ apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y \
   ca-certificates curl gnupg git jq \
   age restic \
+  cifs-utils rsync \
   btrfs-progs btrfsmaintenance snapper \
   wireguard-tools nftables ufw iptables \
   hostapd iw dnsmasq-base \
@@ -353,6 +354,7 @@ if ((ENABLE_TIMERS)); then
   systemctl enable --now homelab-backup.timer || true
   systemctl enable --now homelab-restic-copy.timer || true
   systemctl enable --now homelab-restic-check.timer || true
+  systemctl enable --now homelab-paperless-export.timer || true
   systemctl enable --now homelab-renovate.timer || true
   systemctl enable --now homelab-docker-cleanup.timer || true
   systemctl enable --now homelab-runner-cleanup.timer || true

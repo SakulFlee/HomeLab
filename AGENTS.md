@@ -15,7 +15,8 @@ checked out at `/opt/homelab` and `deploy.sh` runs as root from there.
 | timers and units | `systemd/` |
 | secrets at rest | `secrets/secrets.yaml` (sops/age) |
 | live data | bind mounts under `/srv/docker/<service>` |
-| backups | `/srv/backup` (LUKS + btrfs), pulled to Dendra |
+| bulk media and photos | DH2300 shares, mounted from `/mnt/nas` |
+| backups | `/srv/backup` (LUKS + btrfs) + the NAS repo, pulled to Dendra |
 
 Docker Compose is the source of truth. Use `docker`/`compose` for inspection;
 do not create or reshape containers, networks or volumes by hand during normal
@@ -76,6 +77,13 @@ sudo /opt/homelab/scripts/restic-check.sh  # weekly verification
 
 - Local repo: `/srv/backup/restic`, password in sops (`restic_password`),
   daily at 02:01 via `homelab-backup.timer`.
+- NAS repo: `/mnt/nas/restic/homelab`, password `restic_nas_password`. Written
+  by `restic-copy.sh` from the local repository, so it survives an NVMe failure
+  without waiting for Dendra. `restic copy` never deletes; prune it separately.
+- Photos live on the NAS (`/mnt/nas/personal/Photos`) and are a separate
+  `--tag nas` snapshot inside the same repository. `backup.sh` refuses to run
+  it unless the share is a live cifs mount, because an unmounted share is an
+  empty directory and the snapshot would claim every photo was deleted.
 - Off-box copy: **Dendra pulls** it every 30 minutes
   (`sftp:homelab:/srv/backup/restic` ->
   `/mnt/btrfs-raid1/backups/homelab/restic`, password
@@ -126,6 +134,21 @@ of data directories. Inspecting and reversible changes are fine.
   instance key is at `/srv/docker/forgejo/data/git/.gnupg`; set `GNUPGHOME`
   there because Forgejo runs git with `HOME=/data/home`. In env form the dot in
   the section name is `_0X2E_`.
+- **SMB mounts need `domain=WORKGROUP` and `cifs-utils`.** `mount.cifs` sends
+  no domain unless the credentials file names one; `smbclient` defaults to
+  `WORKGROUP`, so a share can work from `smbclient` and fail from `mount` with a
+  bare `-13` and nothing attributable in the NAS log. `cifs-utils` must be
+  installed (`bootstrap.sh` does it): without `/sbin/mount.cifs`, libmount calls
+  `mount(2)` directly, `credentials=` never reaches the server, and the mount is
+  anonymous. The symptom in both cases is
+  `cannot mount //host/share read-only` followed by
+  `cifs_mount failed w/return code = -13`.
+- **An unmounted `/mnt/nas` is an empty directory, not an error.** Every script
+  that touches a share checks `is_cifs_mount` (scripts/lib.sh) first: restic
+  would otherwise record a snapshot saying every photo was deleted, and a
+  repository would be created on the root filesystem. Do not guard with
+  `mountpoint -q`, which an autofs mountpoint satisfies without the share being
+  there.
 - **A dockerd restart leaves the runner and Dockge on a dead socket.** With
   `live-restore: true` containers keep running across `systemctl restart docker`
   (including the one an upgrade triggers), but their bind mount of

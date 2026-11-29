@@ -11,6 +11,18 @@ BACKUP_DIR="${BACKUP_DIR:-/srv/backup}"
 LIVE_DATA_DIR="${LIVE_DATA_DIR:-/srv/docker}"
 DEPLOY_BRANCH="${DEPLOY_BRANCH:-main}"
 
+# The DH2300's shares are mounted by /etc/fstab on the host; the mount points
+# and paths are conventional, and /etc/homelab/host.env can override them.
+# Only the two write targets are mounted rw; the photo library is a read
+# source.
+NAS_DIR="${NAS_DIR:-/mnt/nas}"
+NAS_RESTIC_MOUNT="${NAS_RESTIC_MOUNT:-${NAS_DIR}/restic}"
+NAS_RESTIC_REPO="${NAS_RESTIC_REPO:-${NAS_RESTIC_MOUNT}/homelab}"
+NAS_PHOTOS_DIR="${NAS_PHOTOS_DIR:-${NAS_DIR}/personal/Photos}"
+NAS_PAPERLESS_MOUNT="${NAS_PAPERLESS_MOUNT:-${NAS_DIR}/paperless-backup}"
+NAS_PAPERLESS_DIR="${NAS_PAPERLESS_DIR:-${NAS_PAPERLESS_MOUNT}/paperless}"
+RESTIC_NAS_PASSWORD_FILE="${RESTIC_NAS_PASSWORD_FILE:-${RUNTIME_SECRETS_DIR}/restic-nas-password}"
+
 # Host-specific, non-secret settings: bind addresses, host port mappings and
 # optional deploy policy. Production uses /etc/homelab/host.env; staging can
 # point HOMELAB_ENV_FILE at a different file.
@@ -48,6 +60,20 @@ require_root() {
 
 require_cmd() {
   command -v "$1" >/dev/null 2>&1 || die "required command not found: $1"
+}
+
+# The cifs client reports its filesystem as "smb2" whatever dialect it
+# negotiated. An unmounted share is an ordinary directory on the root
+# filesystem and must never pass this test: restic would then record a
+# snapshot saying every file on the share was deleted.
+is_cifs_mount() {
+  local fstype
+  fstype="$(stat -f -c %T "$1" 2>/dev/null || true)"
+  [[ "${fstype}" == "smb2" || "${fstype}" == "cifs" ]]
+}
+
+require_cifs_mount() {
+  is_cifs_mount "$1" || die "not a mounted cifs share: $1"
 }
 
 ensure_runtime_dirs() {

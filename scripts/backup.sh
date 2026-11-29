@@ -112,6 +112,9 @@ log "backing up ${LIVE_DATA_DIR} and ${dump_dir}"
 # Paperless' search index is derived from the database and media, so it is
 # excluded too; docs/restore.md rebuilds it with `document_index reindex`.
 # Ollama's model store is large and re-downloadable, so it is excluded as well.
+# The Paperless export directory is a mirror of Paperless that lives on the NAS
+# (scripts/paperless-export.sh); its filenames differ from the originals, so it
+# would not deduplicate here and is excluded instead.
 restic backup \
   --tag homelab \
   --exclude="${LIVE_DATA_DIR}/forgejo/archive" \
@@ -122,6 +125,7 @@ restic backup \
   --exclude="${LIVE_DATA_DIR}/fluxer/valkey-data" \
   --exclude="${LIVE_DATA_DIR}/paperless/postgres" \
   --exclude="${LIVE_DATA_DIR}/paperless/data/index" \
+  --exclude="${LIVE_DATA_DIR}/paperless/export" \
   --exclude="${LIVE_DATA_DIR}/ollama" \
   --exclude="${LIVE_DATA_DIR}/minecraft/backups" \
   --exclude="${LIVE_DATA_DIR}/hytale/data/Server/logs" \
@@ -131,6 +135,20 @@ restic backup \
   "${LIVE_DATA_DIR}" "${dump_dir}"
 
 find "${dump_dir}" -maxdepth 1 -type f -mtime +14 -print -delete || true
+
+# The photo library lives on the NAS and is the one data set there with no
+# second copy outside the mirror. It is a separate snapshot with its own tag so
+# the local backup above is complete before the NAS is touched, and so the two
+# can be restored or pruned independently.
+#
+# A missing mount must fail the unit rather than skip: an unmounted share is an
+# empty directory on the root filesystem, and a snapshot of it would record
+# that every photo was deleted.
+log "backing up the NAS photo library"
+require_cifs_mount "${NAS_PHOTOS_DIR}"
+restic backup \
+  --tag nas \
+  "${NAS_PHOTOS_DIR}"
 
 # Keep a rollback point of the repository itself before prune. This is what
 # protects against a restic/prune mistake, not against disk loss.

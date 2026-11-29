@@ -83,6 +83,7 @@ required_keys=(
 
   restic_password
   restic_dendra_password
+  restic_nas_password
 
   iot_wifi_passphrase
 )
@@ -111,6 +112,7 @@ write_secret() {
 write_secret cloudflare_api_token "${RUNTIME_SECRETS_DIR}/cloudflare_api_token"
 write_secret restic_password "${RUNTIME_SECRETS_DIR}/restic-password"
 write_secret restic_dendra_password "${RUNTIME_SECRETS_DIR}/restic-dendra-password"
+write_secret restic_nas_password "${RUNTIME_SECRETS_DIR}/restic-nas-password"
 write_secret wg_easy_password_hash "${RUNTIME_SECRETS_DIR}/wg_easy_password_hash"
 
 write_secret forgejo_db_password "${RUNTIME_SECRETS_DIR}/forgejo/forgejo_db_password"

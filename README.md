@@ -23,6 +23,9 @@ out at `/opt/homelab` on the host; `deploy.sh` runs as root from there.
 
 - Debian 13, btrfs root inside LUKS, unencrypted `/boot`.
 - NVMe: OS and live data (`/srv/docker`). SATA: LUKS + btrfs, `/srv/backup`.
+- DH2300 NAS: 2x 4 TB btrfs mirror for media and photos, mounted over SMB at
+  `/mnt/nas`; also holds the on-site restic repository and the Paperless
+  export.
 - Host SSH `2222`. Initramfs dropbear `2223` (unlocks the root disk). Forgejo
   Git SSH `22`.
 - Public services behind Caddy (`80`/`443`, Let's Encrypt via DNS-01).
