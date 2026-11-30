@@ -211,6 +211,12 @@ Dendra   Sun     check         restic check --read-data-subset=10%
 - `restic-copy.sh` writes two destinations: `/mnt/nas/restic/homelab` (its own
   password, on-site, survives an NVMe failure) and Dendra. The NAS copy is
   attempted first; its failure is reported but does not stop the off-box copy.
+  `DENDRA_ENABLED=0` in `/etc/homelab/host.env` drops the Dendra leg without
+  touching the NAS copy.
+- Two off-box directions exist in the tree: `restic-copy.sh` **pushes** to
+  Dendra over sftp, and `scripts/dendra/` is what **Dendra pulls** with. The
+  documented design is the pull (the homelab has no credential that reaches
+  Dendra); only one of them should be enabled at a time.
 - `paperless-export.sh` runs `document_exporter -p -d -nt`, checks the
   manifest, and mirrors the result to `/mnt/nas/paperless-backup/paperless`
   with `rsync --delete --max-delete=100`. That directory is a plain, browsable

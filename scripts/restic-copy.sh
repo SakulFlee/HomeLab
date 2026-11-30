@@ -22,12 +22,14 @@ export RESTIC_PASSWORD_FILE="${RESTIC_PASSWORD_FILE:-${RUNTIME_SECRETS_DIR}/rest
 DENDRA_HOST="${DENDRA_HOST:-dendra}"
 DENDRA_REPO="${DENDRA_REPO:-sftp:${DENDRA_HOST}:/srv/restic/homelab}"
 DENDRA_PASSWORD_FILE="${DENDRA_PASSWORD_FILE:-${RUNTIME_SECRETS_DIR}/restic-dendra-password}"
+# Set DENDRA_ENABLED=0 in /etc/homelab/host.env to drop the off-box push
+# without touching the NAS copy, which shares this timer.
+DENDRA_ENABLED="${DENDRA_ENABLED:-1}"
 STALE_SECONDS="${STALE_SECONDS:-259200}" # 72h
 LAST_COPY_FILE="${STATE_DIR}/restic-copy.last"
 NAS_LAST_COPY_FILE="${STATE_DIR}/restic-copy-nas.last"
 
 [[ -r "${RESTIC_PASSWORD_FILE}" ]] || die "missing restic password file"
-[[ -r "${DENDRA_PASSWORD_FILE}" ]] || die "missing Dendra restic password file"
 [[ -r "${RESTIC_NAS_PASSWORD_FILE}" ]] || die "missing NAS restic password file"
 install -d -m 0755 "${STATE_DIR}"
 
@@ -126,11 +128,16 @@ elif ((nas_status == 2)); then
   nas_stale_check
 fi
 
-if ! ssh -o BatchMode=yes -o ConnectTimeout=5 "${DENDRA_HOST}" true >/dev/null 2>&1; then
-  log "${DENDRA_HOST} is not reachable; leaving the local copy in place"
-  stale_check
+if ((DENDRA_ENABLED)); then
+  [[ -r "${DENDRA_PASSWORD_FILE}" ]] || die "missing Dendra restic password file"
+  if ! ssh -o BatchMode=yes -o ConnectTimeout=5 "${DENDRA_HOST}" true >/dev/null 2>&1; then
+    log "${DENDRA_HOST} is not reachable; leaving the local copy in place"
+    stale_check
+  else
+    copy_to_dendra
+  fi
 else
-  copy_to_dendra
+  log "Dendra copy disabled (DENDRA_ENABLED=${DENDRA_ENABLED})"
 fi
 
 if ((nas_status == 1)); then
