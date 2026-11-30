@@ -144,6 +144,7 @@ ordered_stacks=(
   hytale
   ollama
   paperless
+  media
   opencode
   openchamber
   syncthing

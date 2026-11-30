@@ -77,6 +77,18 @@ install -d -m 0755 -o 1000 -g 1000 "${LIVE_DATA_DIR}/paperless/export"
 install -d -m 0700 -o 70 -g 70 "${LIVE_DATA_DIR}/paperless/postgres"
 install -d -m 0750 -o 999 -g 999 "${LIVE_DATA_DIR}/paperless/valkey"
 
+# Media: the *arr containers, qBittorrent and Kavita run as 1000; Jellyfin and
+# gluetun run as root in their images, so their state stays root-owned. The
+# incomplete tree is on the NVMe on purpose: only completed downloads move to
+# the NAS.
+for dir in sonarr/config radarr/config prowlarr/config kavita/config \
+           qbittorrent/config qbittorrent/incomplete gluetun; do
+  install -d -m 0755 -o 1000 -g 1000 "${LIVE_DATA_DIR}/media/${dir}"
+done
+install -d -m 0755 "${LIVE_DATA_DIR}/media/jellyfin/config"
+install -d -m 0755 "${LIVE_DATA_DIR}/media/jellyfin/cache"
+
+
 # Root-owned state (container runtimes, certificates, UI state). Ollama's
 # models live here too; they run as root in the official image and are
 # excluded from restic because they can be pulled again.

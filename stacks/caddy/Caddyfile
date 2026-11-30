@@ -14,6 +14,14 @@
 	respond @notvpn "This service is reachable over the LAN or VPN only.\n" 403
 }
 
+# Media UIs are tunnel-only: unlike the admin services above, a LAN client is
+# refused as well. The names are not Cloudflare-proxied, so remote_ip is the
+# real client address.
+(vpn_strict) {
+	@notvpn not remote_ip 100.64.0.0/10
+	respond @notvpn "This service is reachable over the VPN only.\n" 403
+}
+
 # ---------------------------------------------------------------------------
 # Public services
 # ---------------------------------------------------------------------------
@@ -106,6 +114,64 @@ paperless.sakul-flee.de {
 	# derives ALLOWED_HOSTS and its redirect target from PAPERLESS_URL and the
 	# Host header, so it must see the name the browser asked for.
 	reverse_proxy paperless:8000 {
+		header_up Host {http.request.host}
+	}
+}
+
+# ---------------------------------------------------------------------------
+# Media (WireGuard only)
+# ---------------------------------------------------------------------------
+
+sonarr.sakul-flee.de {
+	import vpn_strict
+
+	reverse_proxy sonarr:8989 {
+		header_up Host {http.request.host}
+	}
+}
+
+radarr.sakul-flee.de {
+	import vpn_strict
+
+	reverse_proxy radarr:7878 {
+		header_up Host {http.request.host}
+	}
+}
+
+prowlarr.sakul-flee.de {
+	import vpn_strict
+
+	reverse_proxy prowlarr:9696 {
+		header_up Host {http.request.host}
+	}
+}
+
+qbittorrent.sakul-flee.de {
+	import vpn_strict
+
+	# qBittorrent lives in gluetun's network namespace, so the name to reach is
+	# gluetun's. Its WebUI must have Host header validation disabled
+	# (WebUI\HostHeaderValidation=false) or every request through Caddy is
+	# rejected, since it only accepts localhost by default.
+	reverse_proxy gluetun:8080 {
+		header_up Host {http.request.host}
+	}
+}
+
+jellyfin.sakul-flee.de {
+	import vpn_strict
+
+	reverse_proxy jellyfin:8096 {
+		header_up Host {http.request.host}
+		# Long-running playback sessions and websocket state updates.
+		flush_interval -1
+	}
+}
+
+kavita.sakul-flee.de {
+	import vpn_strict
+
+	reverse_proxy kavita:5000 {
 		header_up Host {http.request.host}
 	}
 }

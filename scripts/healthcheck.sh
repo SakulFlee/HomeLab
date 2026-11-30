@@ -159,6 +159,21 @@ if stack_exists caddy; then
   running caddy && pass "caddy container" || bad "caddy container"
 fi
 
+if stack_exists media && docker inspect gluetun >/dev/null 2>&1; then
+  # qBittorrent shares gluetun's network namespace, so a VPN that failed to
+  # come up shows as gluetun being unhealthy while qBittorrent still looks Up.
+  if [[ "$(docker inspect -f '{{.State.Health.Status}}' gluetun 2>/dev/null || true)" == "healthy" ]]; then
+    pass "gluetun tunnel"
+  else
+    bad "gluetun tunnel"
+  fi
+  for c in qbittorrent prowlarr sonarr radarr jellyfin kavita; do
+    if running "${c}"; then pass "${c} container"; else bad "${c} container"; fi
+  done
+  # The UI is only reachable through Caddy's VPN-only gate, which a request
+  # from the host cannot satisfy, so check the containers instead of HTTP.
+fi
+
 if stack_exists ntfy; then
   running ntfy && pass "ntfy container" || bad "ntfy container"
   curl -fsS --max-time 25 --retry 6 --retry-delay 2 --retry-all-errors \

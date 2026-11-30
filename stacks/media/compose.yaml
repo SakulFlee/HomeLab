@@ -1,0 +1,134 @@
+name: media
+
+# One stack so the containers can talk over the compose network instead of
+# published host ports: Sonarr/Radarr reach qBittorrent through gluetun, and
+# Caddy reaches every UI over the shared proxy network. Nothing is published on
+# the host, so the only way in is Caddy's VPN-only gate.
+#
+# qBittorrent has no network namespace of its own: it shares gluetun's, so all
+# of its ports are gluetun's and `ports:` on the qbittorrent service would be
+# silently ignored.
+
+x-common: &common
+  restart: unless-stopped
+  environment:
+    PUID: "1000"
+    PGID: "1000"
+    TZ: Europe/Berlin
+  networks:
+    - default
+    - proxy
+
+services:
+  gluetun:
+    image: qmcgaw/gluetun:v3.41.3
+    container_name: gluetun
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      # PIA over OpenVPN: username/password come from sops via the env file.
+      # WireGuard works too (VPN_TYPE=wireguard plus a generated key), but
+      # OpenVPN keeps the credentials in sops with nothing to generate.
+      VPN_SERVICE_PROVIDER: private internet access
+      VPN_TYPE: openvpn
+      OPENVPN_PROTOCOL: udp
+      TZ: Europe/Berlin
+      # qBittorrent's WebUI must be reachable from the compose networks even
+      # though the container lives in the tunnel namespace.
+      FIREWALL_INPUT_PORTS: "8080"
+    env_file:
+      - /run/homelab/secrets/media.env
+    volumes:
+      # Keeps PIA's server selection and the forwarded-port state across
+      # restarts.
+      - /srv/docker/media/gluetun:/gluetun
+    networks:
+      - default
+      - proxy
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:5.3.1
+    container_name: qbittorrent
+    restart: unless-stopped
+    # Runs inside gluetun's network namespace, so it has no route that is not
+    # the tunnel: if the VPN drops, its traffic drops with it.
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Europe/Berlin
+      WEBUI_PORT: "8080"
+      TORRENTING_PORT: "6881"
+    volumes:
+      - /srv/docker/media/qbittorrent/config:/config
+      # Incomplete downloads stay on the NVMe; only completed files are moved
+      # to the NAS, so active torrents do not hammer the HDDs over SMB.
+      - /srv/docker/media/qbittorrent/incomplete:/incomplete
+      - /mnt/nas/media:/data
+
+  prowlarr:
+    <<: *common
+    image: lscr.io/linuxserver/prowlarr:3.1.0
+    container_name: prowlarr
+    volumes:
+      - /srv/docker/media/prowlarr/config:/config
+
+  sonarr:
+    <<: *common
+    image: lscr.io/linuxserver/sonarr:4.0.20
+    container_name: sonarr
+    volumes:
+      - /srv/docker/media/sonarr/config:/config
+      # Library and completed downloads share this mount so an import is a
+      # rename inside the share, not a copy. Hardlinks are impossible over
+      # cifs, so imports move rather than link: seeding stops on import.
+      - /mnt/nas/media:/data
+
+  radarr:
+    <<: *common
+    image: lscr.io/linuxserver/radarr:7.0.3
+    container_name: radarr
+    volumes:
+      - /srv/docker/media/radarr/config:/config
+      - /mnt/nas/media:/data
+
+  jellyfin:
+    image: jellyfin/jellyfin:12.4
+    container_name: jellyfin
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Berlin
+      JELLYFIN_PublishedServerUrl: https://jellyfin.sakul-flee.de
+    volumes:
+      - /srv/docker/media/jellyfin/config:/config
+      - /srv/docker/media/jellyfin/cache:/cache
+      - /mnt/nas/media:/data:ro
+      # Comics and anything else the library needs from the personal share.
+      # Read-only: Jellyfin never writes to the collection.
+      - /mnt/nas/personal:/personal:ro
+    devices:
+      # 680M via VAAPI. If transcoding fails with a permission error on
+      # /dev/dri/renderD128, add group_add with the host's render GID.
+      - /dev/dri:/dev/dri
+    networks:
+      - default
+      - proxy
+
+  kavita:
+    <<: *common
+    image: lscr.io/linuxserver/kavita:0.9.1
+    container_name: kavita
+    volumes:
+      - /srv/docker/media/kavita/config:/config
+      - /mnt/nas/personal:/personal:ro
+
+networks:
+  proxy:
+    external: true
+  default:

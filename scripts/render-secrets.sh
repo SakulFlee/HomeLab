@@ -85,6 +85,9 @@ required_keys=(
   restic_dendra_password
   restic_nas_password
 
+  pia_username
+  pia_password
+
   iot_wifi_passphrase
 )
 
@@ -143,6 +146,18 @@ jq_env() {
 jq_raw() {
   jq -r --arg k "$1" '.[$k]' "${tmp}"
 }
+
+# gluetun reads the VPN credentials from the environment. It is the only
+# container that needs them; the *arr containers stay outside the tunnel so
+# indexer traffic is not routed through PIA.
+media_env="${RUNTIME_SECRETS_DIR}/media.env"
+umask 077
+{
+  printf 'OPENVPN_USER=%s\n' "$(jq -j '.pia_username' "${tmp}")"
+  printf 'OPENVPN_PASSWORD=%s\n' "$(jq -j '.pia_password' "${tmp}")"
+} > "${media_env}.tmp"
+install -m 0400 -o root -g root "${media_env}.tmp" "${media_env}"
+rm -f "${media_env}.tmp"
 
 # Fluxer's upstream compose expects a .env file. Keep it root-only; Compose is
 # run as root by deploy.sh and reads it via --env-file.

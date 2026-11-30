@@ -154,6 +154,18 @@ of data directories. Inspecting and reversible changes are fine.
   repository would be created on the root filesystem. Do not guard with
   `mountpoint -q`, which an autofs mountpoint satisfies without the share being
   there.
+- **qBittorrent has no network namespace of its own.** It runs with
+  `network_mode: service:gluetun`, so its ports are gluetun's, `ports:` on the
+  qbittorrent service is ignored, and the compose network only reaches the
+  WebUI because `FIREWALL_INPUT_PORTS=8080` is set on gluetun. A VPN failure
+  therefore looks like a healthy container that cannot be reached; check
+  gluetun's health status, not qBittorrent's. If trackers do not resolve, give
+  qBittorrent `dns: [127.0.0.1]` so it uses gluetun's resolver inside the
+  tunnel namespace.
+- **cifs cannot hardlink.** The \*arr import strategy assumes it can, so an
+  import over the NAS mount is a move (seeding stops) or a copy (2x space).
+  This is the one reason to mount the media share over NFSv3 instead: NFS
+  supports hardlinks, SMB does not.
 - **A dockerd restart leaves the runner and Dockge on a dead socket.** With
   `live-restore: true` containers keep running across `systemctl restart docker`
   (including the one an upgrade triggers), but their bind mount of

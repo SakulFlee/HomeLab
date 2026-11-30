@@ -276,6 +276,41 @@ everything else runs on the homelab.
 - Losing the NAS loses live media and photos but not the homelab: the photo
   library is in restic, and `/srv/backup` still holds the primary repository.
 
+## Media
+
+`stacks/media` runs Prowlarr, Sonarr, Radarr, qBittorrent, Jellyfin and Kavita
+in one compose project, so they talk over the compose network instead of
+published host ports. Nothing is published: the only way in is Caddy, and those
+names use the `vpn_strict` gate, so a LAN client gets a 403.
+
+```text
+gluetun        PIA tunnel, kill switch; qBittorrent shares its network namespace
+qbittorrent    downloads. incomplete on NVMe, completed on the NAS
+prowlarr       indexers
+sonarr         /data/Shows
+radarr         /data/Movies
+jellyfin       /data (read-only) and /personal (read-only), VAAPI on /dev/dri
+kavita         /personal (read-only) for comics
+```
+
+- The NAS mount is `/mnt/nas/media` mapped to `/data`. `Shows`, `Movies` and
+  `downloads` must exist on the share; they are not created by the stack.
+- Completed downloads and the library share one filesystem, so an import is a
+  rename. **cifs cannot hardlink**, so Sonarr/Radarr move the file and seeding
+  stops on import; the alternative is a copy and 2x space.
+- qBittorrent has no network namespace of its own. Its ports belong to gluetun
+  and `FIREWALL_INPUT_PORTS=8080` is what lets the compose network reach the
+  WebUI. If the tunnel is down, the container is up but unreachable — that is
+  the kill switch, and `healthcheck.sh` reports gluetun as unhealthy.
+- On first boot set the qBittorrent WebUI password from the container log and
+  disable `WebUI\HostHeaderValidation`; qBittorrent only accepts `localhost`
+  as Host otherwise, and every request through Caddy fails.
+- Jellyfin is reachable only over the VPN by design. Remote clients need the
+  WireGuard tunnel; `JELLYFIN_PublishedServerUrl` points at the VPN-only name.
+- VPN credentials are `pia_username` / `pia_password` in sops, rendered to
+  `/run/homelab/secrets/media.env`. Only gluetun reads that file; the \*arr
+  containers stay outside the tunnel.
+
 ## Cleanup
 
 Two weekly timers reclaim disk space without touching volumes or application
