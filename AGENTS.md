@@ -377,6 +377,9 @@ of data directories. Inspecting and reversible changes are fine.
   not the mobilePIN, DiBa-Key or Telebanking PIN. When the renewal is due, the
   importer fails with FinTS `9942` and `9800`; log in at ing.de, open `/flush`
   on the importer, and retry. Three failed logins can block the FinTS access.
+  ING’s FinTS retention is only a rolling ~60 days; older history must come
+  from a CSV/CAMT export, because older windows return an empty statement even
+  when split into 30-day chunks.
 - **Deploy keys**: root on the host holds a Forgejo deploy key for
   `SakulFlee/HomeLab`. That key is what lets the timer fetch. Do not remove it
   without replacing the fetch mechanism.

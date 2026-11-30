@@ -617,10 +617,12 @@ it is WireGuard-only. The CSV/Data Importer path stays available as a fallback.
   Passwort. The mobilePIN, DiBa-Key, Telebanking PIN and photoTAN-PIN are not
   used by FinTS.
 - ING answers the statement request with CAMT (the log says “Bank supports CAMT
-  XML format (HICAZS)” and “Using statement format: camt”). A multi-year range
-  can come back as an empty CAMT statement (“No transactions found for date
-  range”); import 30–90 days at a time. The saved job uses `now - 7 days` to
-  `now`.
+  XML format (HICAZS)” and “Using statement format: camt”). It exposes roughly
+  a **rolling 60-day window**: on 2026-11-30, `2026-09-30` to `2026-10-30`
+  worked and `2026-09-01` to `2026-09-30` returned an empty statement. Older
+  windows cannot be recovered by chunking; use ING’s CSV export for history.
+  The saved job uses `now - 7 days` to `now`, and must run at least every ~60
+  days or the gap is lost to FinTS.
 - The UI does not save the form. A job is a JSON file in
   `/srv/docker/firefly-fints/configurations`; the start-page dropdown lists
   only those files. `bank_fints_persistence` must be the base64 encoding of the
