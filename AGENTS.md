@@ -369,8 +369,9 @@ of data directories. Inspecting and reversible changes are fine.
   auth. `/srv/docker/firefly-fints/configurations` (0700 root) holds the ING
   username, PIN/password, the TAN-free persistence string and a Firefly PAT; it
   is excluded from restic, never committed, and must be re-entered after a host
-  loss. ING's FinTS URL is `https://fints.ing.de/fints/` (the old
-  `fints.ing-diba.de` host is gone), bank code `50010517`. ING requires a
+  loss. ING's FinTS URL is `https://fints.ing.de/fints` (no trailing slash; the
+  importer rejects one), bank code `50010517`, and the importer's 2FA method is
+  `NoPsd2TanMode` (“None (for ING-DiBa)”). ING requires a
   website login roughly every 90 days; use the same first factor as online
   banking (Zugangsnummer + Internetbanking PIN, or Benutzername + Passwort),
   not the mobilePIN, DiBa-Key or Telebanking PIN.

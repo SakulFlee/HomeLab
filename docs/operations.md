@@ -610,7 +610,8 @@ transactions into Firefly through the API. Reach it at
 `https://firefly-fints.sakul-flee.de`; the Caddy site imports `vpn_strict`, so
 it is WireGuard-only. The CSV/Data Importer path stays available as a fallback.
 
-- ING: bank code `50010517`, FinTS URL `https://fints.ing.de/fints/`. The old
+- ING: bank code `50010517`, FinTS URL `https://fints.ing.de/fints` (no
+  trailing slash; the importer rejects one). The old
   `fints.ing-diba.de` host no longer resolves. Use the same first factor as the
   online-banking login: Zugangsnummer + Internetbanking PIN, or Benutzername +
   Passwort. The mobilePIN, DiBa-Key, Telebanking PIN and photoTAN-PIN are not
