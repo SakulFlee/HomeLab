@@ -94,6 +94,11 @@ for dir in app/public configurations conversion-routines debugbar fake-data \
 done
 install -d -m 0700 -o 70 -g 70 "${LIVE_DATA_DIR}/firefly/postgres"
 
+# FinTS importer: the image runs as root (PHP's built-in server). Its
+# configurations directory contains the bank PIN and the TAN-free persistence
+# string, so keep it root-only and out of restic; see docs/operations.md.
+install -d -m 0700 "${LIVE_DATA_DIR}/firefly-fints/configurations"
+
 # Media: the *arr containers, qBittorrent and Kavita run as 1000; Jellyfin and
 # gluetun run as root in their images, so their state stays root-owned. The
 # incomplete tree is on the NVMe on purpose: only completed downloads move to

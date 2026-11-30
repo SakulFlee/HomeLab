@@ -200,9 +200,9 @@ Dendra   disabled  check        restic check --read-data-subset=10%
   its own archive, then backs up `/srv/docker` and the dumps.
 - Excluded: Forgejo's generated archive cache and PGDATA, Fluxer's Postgres and
   search/NATS/Valkey data, Paperless's PGDATA, derived search index and NAS
-  export mirror, Firefly's PGDATA, Ollama's re-downloadable model store,
-  Minecraft's own backups, Hytale logs, the runner, Renovate, and the whole
-  Syncthing tree.
+  export mirror, Firefly's PGDATA, the FinTS importer's credential config,
+  Ollama's re-downloadable model store, Minecraft's own backups, Hytale logs,
+  the runner, Renovate, and the whole Syncthing tree.
 - The NAS photo library is a second, separately tagged snapshot (`--tag nas`).
   It runs only when `/mnt/nas/personal` is a live cifs mount: an unmounted
   share is an ordinary directory on the root filesystem, and a snapshot of it
@@ -600,6 +600,35 @@ tunnel; the Caddy sites import `vpn_only`.
   `sudo DEPLOY_STACKS="firefly coredns cloudflare-ddns caddy" \
   /opt/homelab/scripts/deploy.sh --force` to avoid restarting Fluxer, Forgejo
   and the game servers for an unrelated reason.
+
+### FinTS importer
+
+`stacks/firefly-fints` is the community
+[`benkl/firefly-iii-fints-importer`](https://github.com/bnw/firefly-iii-fints-importer),
+pinned to its date tag. It talks to ING directly over FinTS/HBCI and pushes
+transactions into Firefly through the API. Reach it at
+`https://firefly-fints.sakul-flee.de`; the Caddy site imports `vpn_strict`, so
+it is WireGuard-only. The CSV/Data Importer path stays available as a fallback.
+
+- ING: bank code `50010517`, FinTS URL `https://fints.ing.de/fints/`. The old
+  `fints.ing-diba.de` host no longer resolves. Use the same first factor as the
+  online-banking login: Zugangsnummer + Internetbanking PIN, or Benutzername +
+  Passwort. The mobilePIN, DiBa-Key, Telebanking PIN and photoTAN-PIN are not
+  used by FinTS.
+- ING requires a website login roughly every 90 days; after it, the saved
+  persistence string allows TAN-free imports again. The persistence string and
+  the bank PIN are bearer secrets for read access to the account.
+- The Firefly URL in the importer is `http://firefly:8080` (the container name
+  on the `proxy` network), and the access token is a Personal Access Token
+  created under **Profile → OAuth**.
+- Configurations live in `/srv/docker/firefly-fints/configurations` (0700 root)
+  and are excluded from restic: they contain the bank PIN, the persistence
+  string and the PAT. Do not copy them into the repository; after a host loss,
+  re-enter them through the UI.
+- Save the job as `ing.json` and fill `choose_account_automation` if a headless
+  run is wanted. The endpoint is
+  `http://firefly-fints:8080/?automate=true&config=ing.json`; a daily cron
+  sidecar or host timer can be added once the first import has succeeded.
 
 ## Ollama (local AI)
 

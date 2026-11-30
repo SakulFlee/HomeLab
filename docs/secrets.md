@@ -161,3 +161,13 @@ The first Firefly user is created in the web UI, not from sops; there is no
 admin-password variable. The importer's Personal Access Token is also created
 in the UI and is not required for manual imports.
 
+## Firefly FinTS importer
+
+The FinTS importer's configuration is a deliberate exception to "everything is
+in sops": the tool writes it from its own web UI, and it contains the ING
+username, the Internetbanking PIN or password, the TAN-free persistence string
+and a Firefly Personal Access Token. It lives at
+`/srv/docker/firefly-fints/configurations` (0700 root), is excluded from restic,
+and must never be committed. After a host loss, re-enter it through the UI
+rather than restoring it from a backup. The UI itself is VPN-only.
+

@@ -254,6 +254,10 @@ created with; keep it in sops.
    If API tokens were invalidated, the `storage/` tree was not restored or the
    `firefly_app_key` changed; the finance data itself is unaffected.
 
+The FinTS importer's configuration is **not** in the backup: it contains the
+bank PIN, the persistence string and a Firefly PAT. After a host restore, open
+`https://firefly-fints.sakul-flee.de` over WireGuard and re-enter it.
+
 ## Host loss
 
 1. Install Debian 13 and run `scripts/bootstrap.sh`.

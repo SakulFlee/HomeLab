@@ -137,6 +137,7 @@ restic backup \
   --exclude="${LIVE_DATA_DIR}/paperless/data/index" \
   --exclude="${LIVE_DATA_DIR}/paperless/export" \
   --exclude="${LIVE_DATA_DIR}/firefly/postgres" \
+  --exclude="${LIVE_DATA_DIR}/firefly-fints" \
   --exclude="${LIVE_DATA_DIR}/ollama" \
   --exclude="${LIVE_DATA_DIR}/minecraft/backups" \
   --exclude="${LIVE_DATA_DIR}/hytale/data/Server/logs" \

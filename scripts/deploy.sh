@@ -145,6 +145,7 @@ ordered_stacks=(
   ollama
   paperless
   firefly
+  firefly-fints
   media
   opencode
   openchamber

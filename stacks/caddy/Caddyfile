@@ -136,6 +136,16 @@ firefly-import.sakul-flee.de {
 	}
 }
 
+firefly-fints.sakul-flee.de {
+	# VPN only: this UI stores bank credentials and a TAN-free persistence
+	# string. A LAN client is refused as well.
+	import vpn_strict
+
+	reverse_proxy firefly-fints:8080 {
+		header_up Host {http.request.host}
+	}
+}
+
 # ---------------------------------------------------------------------------
 # Media (WireGuard only)
 # ---------------------------------------------------------------------------

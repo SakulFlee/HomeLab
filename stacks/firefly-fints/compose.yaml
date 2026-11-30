@@ -1,0 +1,36 @@
+name: firefly-fints
+
+services:
+  firefly-fints:
+    # Community FinTS/HBCI importer for Firefly III. The project publishes
+    # only date tags (plus latest); pin the date so a recreate cannot silently
+    # pick a new build. Check Docker Hub for a newer tag when ING changes its
+    # FinTS side, or when the importer needs a bug fix.
+    image: benkl/firefly-iii-fints-importer:2026-05-23
+    container_name: firefly-fints
+    restart: unless-stopped
+    # The app has no authentication of its own: it holds bank credentials and
+    # a Firefly PAT. Caddy serves it behind vpn_strict (WireGuard only); the
+    # loopback port exists for healthcheck.sh and nothing is published to the
+    # LAN.
+    ports:
+      - "127.0.0.1:8083:8080"
+    volumes:
+      # UI-created configurations (bank username/PIN, the TAN-free persistence
+      # string and the Firefly PAT). prepare-data.sh creates it 0700 root, and
+      # backup.sh excludes it from restic on purpose: if the host is lost,
+      # re-enter the credentials instead of restoring them from a backup.
+      - /srv/docker/firefly-fints/configurations:/app/configurations
+    healthcheck:
+      # The image is Alpine with BusyBox wget; the index page is the UI.
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true

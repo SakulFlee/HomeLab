@@ -96,6 +96,12 @@ if stack_exists firefly; then
     && pass "firefly importer HTTP" || bad "firefly importer HTTP"
 fi
 
+if stack_exists firefly-fints; then
+  running firefly-fints && pass "firefly-fints container" || bad "firefly-fints container"
+  http_ok "http://127.0.0.1:8083/" \
+    && pass "firefly-fints HTTP" || bad "firefly-fints HTTP"
+fi
+
 if stack_exists coredns; then
   running coredns && pass "coredns container" || bad "coredns container"
   if command -v dig >/dev/null 2>&1; then
