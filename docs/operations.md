@@ -642,6 +642,10 @@ it is WireGuard-only. The CSV/Data Importer path stays available as a fallback.
   and are excluded from restic: they contain the bank PIN, the persistence
   string and the PAT. Do not copy them into the repository; after a host loss,
   re-enter them through the UI.
+- The stack overrides two upstream files read-only: `macros.twig` (removes the
+  2-second form auto-submit) and `Setup.php` (the headless `?config=` lookup
+  checks `/app/configurations`, not only `data/configurations`). Re-check both
+  when the image date tag is bumped.
 - Save the job as `ing.json` and fill `choose_account_automation` if a headless
   run is wanted. The endpoint is
   `http://firefly-fints:8080/?automate=true&config=ing.json`; a daily cron
