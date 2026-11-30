@@ -38,6 +38,35 @@ services:
     networks:
       - proxy
 
+  cron:
+    # Runs every ing-*.json except ing-depot.json at 04:00, sequentially.
+    # The depot has no IBAN and therefore no automation block; it stays a
+    # manual UI job. See run-imports.sh and docs/operations.md.
+    image: alpine:3.24
+    container_name: firefly-fints-cron
+    restart: unless-stopped
+    init: true
+    depends_on:
+      firefly-fints:
+        condition: service_healthy
+    environment:
+      TZ: Europe/Berlin
+    volumes:
+      # Read-only, only to discover the config names. The importer itself reads
+      # the same directory through its own mount.
+      - /srv/docker/firefly-fints/configurations:/configs:ro
+      - ./run-imports.sh:/usr/local/bin/run-imports.sh:ro
+    command:
+      - sh
+      - -c
+      - |
+        apk add --no-cache tzdata
+        ln -sf /usr/share/zoneinfo/$$TZ /etc/localtime
+        echo "0 4 * * * sh /usr/local/bin/run-imports.sh" | crontab -
+        exec crond -f -L /dev/stdout
+    networks:
+      - proxy
+
 networks:
   proxy:
     external: true

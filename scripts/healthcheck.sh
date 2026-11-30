@@ -98,6 +98,7 @@ fi
 
 if stack_exists firefly-fints; then
   running firefly-fints && pass "firefly-fints container" || bad "firefly-fints container"
+  running firefly-fints-cron && pass "firefly-fints-cron container" || bad "firefly-fints-cron container"
   http_ok "http://127.0.0.1:8083/" \
     && pass "firefly-fints HTTP" || bad "firefly-fints HTTP"
 fi
