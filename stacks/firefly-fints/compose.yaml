@@ -23,7 +23,9 @@ services:
       - /srv/docker/firefly-fints/configurations:/app/configurations
     healthcheck:
       # The image is Alpine with BusyBox wget; the index page is the UI.
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/"]
+      # Use 127.0.0.1, not localhost: PHP's built-in server binds IPv4 only,
+      # and localhost can resolve to ::1 first inside the container.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
       interval: 30s
       timeout: 5s
       retries: 5
