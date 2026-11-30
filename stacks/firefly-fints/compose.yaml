@@ -26,6 +26,10 @@ services:
       # the Proceed/Submit buttons in charge; headless runs use the server-side
       # ?automate=true path and do not depend on the macro.
       - ./macros.twig:/app/public/html/macros.twig:ro
+      # Upstream's ?config=... handler only looks in data/configurations/,
+      # while this stack mounts the configs at /app/configurations. The patched
+      # Setup.php checks the mounted path too.
+      - ./Setup.php:/app/Setup.php:ro
     healthcheck:
       # The image is Alpine with BusyBox wget; the index page is the UI.
       # Use 127.0.0.1, not localhost: PHP's built-in server binds IPv4 only,
