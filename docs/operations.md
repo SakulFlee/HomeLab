@@ -618,11 +618,12 @@ it is WireGuard-only. The CSV/Data Importer path stays available as a fallback.
   used by FinTS.
 - ING answers the statement request with CAMT (the log says “Bank supports CAMT
   XML format (HICAZS)” and “Using statement format: camt”). It exposes roughly
-  a **rolling 60-day window**: on 2026-11-30, `2026-09-30` to `2026-10-30`
-  worked and `2026-09-01` to `2026-09-30` returned an empty statement. Older
-  windows cannot be recovered by chunking; use ING’s CSV export for history.
-  The saved job uses `now - 7 days` to `now`, and must run at least every ~60
-  days or the gap is lost to FinTS.
+  a **rolling 60-day window**. On 2026-11-30, `2026-09-30` to `2026-11-30`
+  works in one request, while `2026-09-01` to `2026-09-30` returns an empty
+  statement. The limit is the bank’s retention cutoff, not a per-request
+  30-day cap, so there is no point splitting an older period into chunks: use
+  ING’s CSV export for history. The saved job uses `now - 7 days` to `now`, and
+  must run at least every ~60 days or the gap is lost to FinTS.
 - The UI does not save the form. A job is a JSON file in
   `/srv/docker/firefly-fints/configurations`; the start-page dropdown lists
   only those files. `bank_fints_persistence` must be the base64 encoding of the
