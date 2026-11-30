@@ -1,5 +1,5 @@
 [Unit]
-Description=Periodic restic copy to Dendra
+Description=Periodic restic copy to the NAS
 
 [Timer]
 OnBootSec=10min

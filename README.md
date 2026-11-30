@@ -76,7 +76,10 @@ sudo /opt/homelab/scripts/backup.sh     # dumps + restic + repo snapshot
 `main` instead of rsyncing files: when the checkout is ahead of the remote, the
 timer treats that as a deploy and re-applies every stack on each run.
 
-The off-box copy is pulled *from* Dendra, not pushed by the homelab. See
+The on-site copy of the restic repository lives on the NAS
+(`/mnt/nas/restic/homelab`), written by `homelab-restic-copy.timer`. The
+off-box copy is pulled *by* Dendra, not pushed by the homelab; its timers are
+currently disabled while a new mirror location is chosen. See
 [docs/operations.md](docs/operations.md).
 
 ## Secrets

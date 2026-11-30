@@ -84,13 +84,18 @@ sudo /opt/homelab/scripts/restic-check.sh  # weekly verification
   `--tag nas` snapshot inside the same repository. `backup.sh` refuses to run
   it unless the share is a live cifs mount, because an unmounted share is an
   empty directory and the snapshot would claim every photo was deleted.
+- On-site copy: `homelab-restic-copy.timer` runs `scripts/restic-copy.sh`,
+  which copies the local repository to `/mnt/nas/restic/homelab` every 30
+  minutes. It is the copy that survives an NVMe or host failure.
 - Off-box copy: **Dendra pulls** it every 30 minutes
   (`sftp:homelab:/srv/backup/restic` ->
   `/mnt/btrfs-raid1/backups/homelab/restic`, password
   `restic_dendra_password`). The homelab has no credential that can reach
   Dendra. Dendra's side is versioned in `scripts/dendra/` and installed to
   `~/.local/bin` with `scripts/dendra/install.sh`; the repository path is
-  defined once in `homelab-restic-common.sh`.
+  defined once in `homelab-restic-common.sh`. Dendra's timers were disabled
+  when the mirror disks moved into the NAS, so there is currently **no copy
+  outside the house**; a new off-site target is an open item.
 - `restic copy` never deletes on the destination; Dendra runs its own
   `forget --prune`.
 - Retention is `--keep-daily 14 --keep-weekly 8 --keep-monthly 12` on both.

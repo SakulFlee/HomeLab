@@ -188,11 +188,11 @@ a failed restore loses nothing.
 ```text
 homelab  02:00   backup.sh       dumps + restic backup + photo snapshot + repo snapshot + prune
 homelab  03:30   paperless-export.sh  document_exporter + rsync mirror to the NAS
-homelab  30 min  restic-copy     restic copy to the NAS, then to Dendra
+homelab  30 min  restic-copy     restic copy to the NAS
 homelab  Sun     restic-check    restic check on the local and NAS repositories
-Dendra   30 min  pull          restic copy from the homelab (read-only sftp)
-Dendra   03:30   prune         forget --keep-daily 14 --keep-weekly 8 --keep-monthly 12
-Dendra   Sun     check         restic check --read-data-subset=10%
+Dendra   disabled  pull         restic copy from the homelab (read-only sftp)
+Dendra   disabled  prune        forget --keep-daily 14 --keep-weekly 8 --keep-monthly 12
+Dendra   disabled  check        restic check --read-data-subset=10%
 ```
 
 - `backup.sh` stops Forgejo and Minecraft while it runs, dumps the
@@ -208,15 +208,13 @@ Dendra   Sun     check         restic check --read-data-subset=10%
   would record that every photo had been deleted.
 - Retention: `--keep-daily 14 --keep-weekly 8 --keep-monthly 12` on every
   repository.
-- `restic-copy.sh` writes two destinations: `/mnt/nas/restic/homelab` (its own
-  password, on-site, survives an NVMe failure) and Dendra. The NAS copy is
-  attempted first; its failure is reported but does not stop the off-box copy.
-  `DENDRA_ENABLED=0` in `/etc/homelab/host.env` drops the Dendra leg without
-  touching the NAS copy.
-- Two off-box directions exist in the tree: `restic-copy.sh` **pushes** to
-  Dendra over sftp, and `scripts/dendra/` is what **Dendra pulls** with. The
-  documented design is the pull (the homelab has no credential that reaches
-  Dendra); only one of them should be enabled at a time.
+- `restic-copy.sh` copies the local repository to `/mnt/nas/restic/homelab`
+  every 30 minutes (`homelab-restic-copy.timer`). It is the on-site copy: it
+  survives an NVMe or host failure and a restore does not need a remote host.
+- The off-box leg is Dendra **pulling** with `scripts/dendra/` (restricted
+  read-only sftp key on the homelab, `--no-lock`), not the homelab pushing. Its
+  timers are currently disabled while a new mirror location is chosen; until
+  one exists there is no copy outside the house.
 - `paperless-export.sh` runs `document_exporter -p -d -nt`, checks the
   manifest, and mirrors the result to `/mnt/nas/paperless-backup/paperless`
   with `rsync --delete --max-delete=100`. That directory is a plain, browsable

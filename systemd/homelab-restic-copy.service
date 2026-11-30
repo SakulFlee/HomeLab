@@ -1,5 +1,5 @@
 [Unit]
-Description=Copy the local restic repository to Dendra
+Description=Copy the local restic repository to the NAS
 After=network-online.target
 Wants=network-online.target
 OnFailure=homelab-notify@%n.service
