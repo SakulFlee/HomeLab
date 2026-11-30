@@ -618,7 +618,11 @@ it is WireGuard-only. The CSV/Data Importer path stays available as a fallback.
   used by FinTS.
 - ING requires a website login roughly every 90 days; after it, the saved
   persistence string allows TAN-free imports again. The persistence string and
-  the bank PIN are bearer secrets for read access to the account.
+  the bank PIN are bearer secrets for read access to the account. When that
+  login is due, the importer fails at login with FinTS `9942` (“Bitte erneuern
+  Sie ihre Authentifizierung”) and `9800` (dialog aborted); log in at ing.de,
+  open `/flush` on the importer, and retry. Do not retry repeatedly with a
+  failing PIN: ING can block the FinTS access after three failed logins.
 - The Firefly URL in the importer is `http://firefly:8080` (the container name
   on the `proxy` network), and the access token is a Personal Access Token
   created under **Profile → OAuth**.

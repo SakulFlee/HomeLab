@@ -374,7 +374,9 @@ of data directories. Inspecting and reversible changes are fine.
   `NoPsd2TanMode` (“None (for ING-DiBa)”). ING requires a
   website login roughly every 90 days; use the same first factor as online
   banking (Zugangsnummer + Internetbanking PIN, or Benutzername + Passwort),
-  not the mobilePIN, DiBa-Key or Telebanking PIN.
+  not the mobilePIN, DiBa-Key or Telebanking PIN. When the renewal is due, the
+  importer fails with FinTS `9942` and `9800`; log in at ing.de, open `/flush`
+  on the importer, and retry. Three failed logins can block the FinTS access.
 - **Deploy keys**: root on the host holds a Forgejo deploy key for
   `SakulFlee/HomeLab`. That key is what lets the timer fetch. Do not remove it
   without replacing the fetch mechanism.
