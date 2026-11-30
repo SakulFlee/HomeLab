@@ -8,10 +8,8 @@
  #
  # That gives no time to read the page and is especially bad on the
  # account-selection step when the bank account has no IBAN and must be picked
- # manually. This version leaves the normal "Proceed"/"Submit" button in
- # charge. Headless runs use ?automate=true and the server-side Step returns,
- # so they are unaffected.
+ # manually. This override is intentionally empty: the page's normal
+ # "Proceed"/"Submit" button is the only way forward. Headless runs use
+ # ?automate=true and the server-side Step returns, so they are unaffected.
  #}
-{% macro skip_form() %}
-    <p>Automatic continuation is disabled in this deployment. Use the button below to continue.</p>
-{% endmacro %}
+{% macro skip_form() %}{% endmacro %}
