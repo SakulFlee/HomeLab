@@ -77,6 +77,13 @@ install -d -m 0755 -o 1000 -g 1000 "${LIVE_DATA_DIR}/paperless/export"
 install -d -m 0700 -o 70 -g 70 "${LIVE_DATA_DIR}/paperless/postgres"
 install -d -m 0750 -o 999 -g 999 "${LIVE_DATA_DIR}/paperless/valkey"
 
+# Firefly III: the image runs as Debian www-data (33), PostgreSQL as 70. The
+# whole storage tree is mounted so Passport OAuth keys and file sessions survive
+# a recreate; see docs/operations.md.
+install -d -m 0755 -o 33 -g 33 "${LIVE_DATA_DIR}/firefly/storage"
+install -d -m 0755 -o 33 -g 33 "${LIVE_DATA_DIR}/firefly/importer"
+install -d -m 0700 -o 70 -g 70 "${LIVE_DATA_DIR}/firefly/postgres"
+
 # Media: the *arr containers, qBittorrent and Kavita run as 1000; Jellyfin and
 # gluetun run as root in their images, so their state stays root-owned. The
 # incomplete tree is on the NVMe on purpose: only completed downloads move to

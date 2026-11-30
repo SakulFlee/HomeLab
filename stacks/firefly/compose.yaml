@@ -1,0 +1,177 @@
+name: firefly
+
+services:
+  firefly:
+    # Pinned version tag. Firefly publishes only `version-x.y.z` tags (plus the
+    # floating latest/develop), and old patch tags are deleted after roughly
+    # six months; renovate.json strips the prefix so Renovate can compare them.
+    image: fireflyiii/core:version-6.7.14
+    container_name: firefly
+    restart: unless-stopped
+    # The image installs its own SIGINT handler; give the PHP workers time to
+    # finish instead of killing them mid-request.
+    stop_signal: SIGINT
+    stop_grace_period: 30s
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      # APP_URL and TRUSTED_PROXIES are a pair: Caddy terminates TLS, so without
+      # them Firefly generates http:// links and its CSP/forms break behind the
+      # proxy.
+      APP_URL: https://firefly.sakul-flee.de
+      TRUSTED_PROXIES: "**"
+      COOKIE_SECURE: "true"
+      SITE_OWNER: dev@sakul-flee.de
+      DEFAULT_LANGUAGE: de_DE
+      DEFAULT_LOCALE: de_DE
+      TZ: Europe/Berlin
+
+      # Log to Docker instead of storage/logs; the whole storage tree is a bind
+      # mount and daily log files would otherwise accumulate on the host.
+      LOG_CHANNEL: stdout
+      APP_LOG_LEVEL: notice
+
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_DATABASE: firefly
+      DB_USERNAME: firefly
+      PGSQL_SCHEMA: public
+      # postgres:19-alpine listens without TLS on the internal network.
+      PGSQL_SSL_MODE: disable
+
+      # The image entrypoint resolves these _FILE variables before migrations
+      # and config:cache, so the key and passwords stay out of `docker inspect`.
+      APP_KEY_FILE: /run/secrets/firefly_app_key
+      DB_PASSWORD_FILE: /run/secrets/firefly_db_password
+      STATIC_CRON_TOKEN_FILE: /run/secrets/firefly_static_cron_token
+
+    secrets:
+      - firefly_app_key
+      - firefly_db_password
+      - firefly_static_cron_token
+
+    volumes:
+      # The whole storage tree, not just storage/upload. Firefly keeps its
+      # Passport OAuth keys and file sessions here; mounting only upload/ would
+      # invalidate every personal access token and log every user out on each
+      # recreate. prepare-data.sh creates it for UID/GID 33 (www-data).
+      - /srv/docker/firefly/storage:/var/www/html/storage
+
+    # Loopback only, for healthcheck.sh. Caddy reaches the app over the proxy
+    # network as firefly:8080; nothing is published to the LAN.
+    ports:
+      - "127.0.0.1:8081:8080"
+
+    healthcheck:
+      # /health runs a database query, so "healthy" means the app and its
+      # PostgreSQL are both usable. First boot runs migrations before the web
+      # server answers; the image's own healthcheck has a 5 minute start period
+      # too, but defining it here makes the depends_on condition explicit.
+      test: ["CMD", "curl", "-fsS", "--max-time", "3", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 300s
+
+    networks:
+      - proxy
+      - default
+
+  db:
+    image: postgres:19-alpine
+    container_name: firefly-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: firefly
+      POSTGRES_USER: firefly
+      POSTGRES_PASSWORD_FILE: /run/secrets/firefly_db_password
+    secrets:
+      - firefly_db_password
+    volumes:
+      # PostgreSQL 18+ expects the mount at /var/lib/postgresql, not
+      # /var/lib/postgresql/data; the image creates the major-version
+      # subdirectory itself.
+      - /srv/docker/firefly/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U firefly -d firefly"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    shm_size: 256mb
+    networks:
+      - default
+
+  cron:
+    # Upstream's cron container. Firefly's entrypoint does not run the daily
+    # job itself, so this hits /api/v1/cron with STATIC_CRON_TOKEN at 03:00
+    # local time.
+    image: alpine:3.24
+    container_name: firefly-cron
+    restart: unless-stopped
+    init: true
+    depends_on:
+      firefly:
+        condition: service_healthy
+    environment:
+      TZ: Europe/Berlin
+    secrets:
+      - firefly_static_cron_token
+    command:
+      - sh
+      - -c
+      - |
+        apk add --no-cache tzdata
+        ln -sf /usr/share/zoneinfo/$$TZ /etc/localtime
+        echo "0 3 * * * wget -qO- http://firefly:8080/api/v1/cron/$$(cat /run/secrets/firefly_static_cron_token); echo" | crontab -
+        exec crond -f -L /dev/stdout
+    networks:
+      - default
+
+  importer:
+    # Firefly III Data Importer. It has no database of its own; its JSON import
+    # configurations and OAuth session live under storage/.
+    image: fireflyiii/data-importer:version-2.3.7
+    container_name: firefly-importer
+    restart: unless-stopped
+    depends_on:
+      firefly:
+        condition: service_healthy
+    environment:
+      FIREFLY_III_URL: http://firefly:8080
+      VANITY_URL: https://firefly.sakul-flee.de
+      TRUSTED_PROXIES: "**"
+      TZ: Europe/Berlin
+      FALLBACK_LOCALE: de_DE
+      # No FIREFLY_III_ACCESS_TOKEN: the importer UI asks for an OAuth client
+      # ID, created in Firefly under Profile -> OAuth. Add a Personal Access
+      # Token later only if unattended /autoimport runs are wanted.
+    volumes:
+      - /srv/docker/firefly/importer:/var/www/html/storage
+    ports:
+      - "127.0.0.1:8082:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "3", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - proxy
+      - default
+
+networks:
+  proxy:
+    external: true
+  default:
+
+secrets:
+  firefly_app_key:
+    file: /run/homelab/secrets/firefly/firefly_app_key
+  firefly_db_password:
+    file: /run/homelab/secrets/firefly/firefly_db_password
+  firefly_static_cron_token:
+    file: /run/homelab/secrets/firefly/firefly_static_cron_token

@@ -207,6 +207,53 @@ under `data/llm_index` is restored from restic and remains valid for the same
 embedding model. Rebuild it with `document_llmindex rebuild` if the embedding
 model changed.
 
+## Firefly III
+
+The nightly backup contains a hot `pg_dump` plus `storage/` (uploads, Passport
+OAuth keys, sessions) and `importer/` (import configurations). PGDATA is
+excluded. The restored `firefly_app_key` must be the same one the database was
+created with; keep it in sops.
+
+1. Stop the stack:
+
+   ```bash
+   cd /opt/homelab/stacks/firefly
+   sudo docker compose down
+   ```
+
+2. Create the mount points, then restore the directories and ownership:
+
+   ```bash
+   sudo /opt/homelab/scripts/prepare-data.sh
+   sudo rsync -aHAX --numeric-ids /srv/restore/srv/docker/firefly/ /srv/docker/firefly/
+   sudo chown -R 33:33 /srv/docker/firefly/storage /srv/docker/firefly/importer
+   sudo chown -R 70:70 /srv/docker/firefly/postgres
+   ```
+
+3. Start only the database, then restore the dump:
+
+   ```bash
+   sudo docker compose up -d db
+   pw="$(sudo cat /run/homelab/secrets/firefly/firefly_db_password)"
+   sudo docker compose exec -T -e PGPASSWORD="$pw" db \
+     dropdb -U firefly --if-exists firefly
+   sudo docker compose exec -T -e PGPASSWORD="$pw" db \
+     createdb -U firefly firefly
+   sudo docker compose exec -T -e PGPASSWORD="$pw" db \
+     pg_restore -U firefly -d firefly --clean --if-exists --no-owner --no-acl \
+     < /srv/backup/dumps/firefly-<stamp>.dump
+   ```
+
+4. Start the rest and verify:
+
+   ```bash
+   sudo docker compose up -d --wait
+   ```
+
+5. Log in, check accounts and transactions, and run one small importer file.
+   If API tokens were invalidated, the `storage/` tree was not restored or the
+   `firefly_app_key` changed; the finance data itself is unaffected.
+
 ## Host loss
 
 1. Install Debian 13 and run `scripts/bootstrap.sh`.

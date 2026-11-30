@@ -346,6 +346,23 @@ of data directories. Inspecting and reversible changes are fine.
   so the generated config persists at 0600 on the LUKS-encrypted root. sops
   (`iot_wifi_passphrase`) is still the source; `render-secrets.sh` rewrites it
   and restarts the unit only when the rendered config changed.
+- **Firefly III's `APP_KEY` is exactly 32 characters and must never be
+  rotated.** It encrypts session cookies and encrypted database values.
+  `openssl rand -base64 32` is 44 characters, not 32; use `openssl rand -hex 16`
+  for `firefly_app_key` and `firefly_static_cron_token`. A trailing newline
+  pasted into sops becomes a 33rd character, and the image then refuses to
+  start. `render-secrets.sh` validates both lengths before writing.
+- **Firefly's whole `storage/` tree is a bind mount, owned by UID/GID 33.** It
+  holds the Passport OAuth keys and file sessions, not just uploads. Mounting
+  only `storage/upload` makes every recreate invalidate personal access tokens
+  and log users out. A restore must pair `storage/` with the same
+  `firefly_app_key`.
+- **Firefly needs `APP_URL` and `TRUSTED_PROXIES=**` behind Caddy.** Without
+  them it emits `http://` links and its CSP/forms break. Both finance names are
+  DNS-only and `vpn_only`; a Cloudflare-proxied record makes Caddy see an edge
+  and return 403. Firefly publishes only `version-x.y.z` tags (old patch tags
+  are deleted after ~6 months), which is why `renovate.json` has an
+  `extractVersion` rule for `fireflyiii/core` and `fireflyiii/data-importer`.
 - **Deploy keys**: root on the host holds a Forgejo deploy key for
   `SakulFlee/HomeLab`. That key is what lets the timer fetch. Do not remove it
   without replacing the fetch mechanism.

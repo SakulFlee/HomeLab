@@ -17,6 +17,9 @@ must exist before `render-secrets.sh` will run:
 | `paperless_secret_key` | Paperless session/token signing key | `python3 -c 'import secrets; print(secrets.token_urlsafe(64))'` |
 | `paperless_db_password` | Paperless's PostgreSQL role password | `openssl rand -base64 32` |
 | `paperless_admin_password` | first-boot Paperless superuser password | chosen once |
+| `firefly_app_key` | Firefly session/encryption key, exactly 32 chars | `openssl rand -hex 16`, never rotate |
+| `firefly_db_password` | Firefly's PostgreSQL role password | `openssl rand -base64 32` |
+| `firefly_static_cron_token` | token for Firefly's `/api/v1/cron` endpoint, exactly 32 chars | `openssl rand -hex 16` |
 | `wg_easy_password` | retrievable plaintext wg-easy admin password | generated |
 | `wg_easy_password_hash` | what wg-easy actually consumes | bcrypt hash of `wg_easy_password`, see below |
 | `restic_password` | local restic repository | `openssl rand -base64 32` |
@@ -133,4 +136,28 @@ use `docker compose exec paperless python3 manage.py changepassword paperless`.
 The username is `paperless`, set in the stack; changing `PAPERLESS_ADMIN_USER`
 after the first boot creates an additional superuser rather than renaming the
 existing one.
+
+## Firefly III
+
+The three Firefly values are rendered under `/run/homelab/secrets/firefly` and
+mounted as Docker secrets. Firefly reads them through `APP_KEY_FILE`,
+`DB_PASSWORD_FILE` and `STATIC_CRON_TOKEN_FILE` (the image entrypoint resolves
+the `_FILE` suffix before running migrations and `config:cache`).
+
+`firefly_app_key` must be exactly 32 characters. Use `openssl rand -hex 16`;
+that is 32 characters and avoids the `+`, `/` and `=` of Base64.
+`firefly_static_cron_token` has the same requirement. `openssl rand -base64 32`
+is **not** 32 characters — it is 32 random bytes encoded as 44 Base64
+characters — so it is fine for `firefly_db_password` but not for either key.
+
+Do not rotate `firefly_app_key` on an existing installation. It encrypts
+session cookies and encrypted database values; a new key logs everyone out and
+can make existing encrypted values unreadable. Restore it from sops with the
+database. `render-secrets.sh` fails the deploy if either 32-character value has
+the wrong length, including the common case of a trailing newline pasted into
+sops (`jq -j` preserves it, and the image then refuses to start).
+
+The first Firefly user is created in the web UI, not from sops; there is no
+admin-password variable. The importer's Personal Access Token is also created
+in the UI and is not required for manual imports.
 

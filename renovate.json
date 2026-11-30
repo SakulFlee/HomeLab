@@ -14,6 +14,17 @@
         "/anomalyco\\/opencode$/"
       ],
       "groupName": "opencode"
+    },
+    {
+      "description": "Firefly publishes only version-x.y.z tags (no bare semver tag); strip the prefix so Renovate compares the numeric part instead of treating 6.7.14 as a platform suffix",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "fireflyiii/core",
+        "fireflyiii/data-importer"
+      ],
+      "extractVersion": "^version-(?<version>\\d+\\.\\d+\\.\\d+)$"
     }
   ]
 }

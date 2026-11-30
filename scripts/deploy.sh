@@ -144,6 +144,7 @@ ordered_stacks=(
   hytale
   ollama
   paperless
+  firefly
   media
   opencode
   openchamber

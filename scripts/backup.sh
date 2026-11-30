@@ -82,6 +82,16 @@ if stack_exists paperless && [[ "$(docker inspect -f '{{.State.Running}}' paperl
   log "wrote ${dump_dir}/paperless-${stamp}.dump"
 fi
 
+if stack_exists firefly && [[ "$(docker inspect -f '{{.State.Running}}' firefly-db 2>/dev/null || true)" == "true" ]]; then
+  log "dumping firefly postgres"
+  firefly_pw="$(cat "${RUNTIME_SECRETS_DIR}/firefly/firefly_db_password")"
+  if ! docker exec -e "PGPASSWORD=${firefly_pw}" firefly-db \
+      pg_dump -Fc -U firefly -d firefly > "${dump_dir}/firefly-${stamp}.dump"; then
+    die "firefly pg_dump failed"
+  fi
+  log "wrote ${dump_dir}/firefly-${stamp}.dump"
+fi
+
 if stack_exists minecraft; then
   log "stopping minecraft for a quiescent world"
   compose minecraft stop >/dev/null 2>&1 || true
@@ -126,6 +136,7 @@ restic backup \
   --exclude="${LIVE_DATA_DIR}/paperless/postgres" \
   --exclude="${LIVE_DATA_DIR}/paperless/data/index" \
   --exclude="${LIVE_DATA_DIR}/paperless/export" \
+  --exclude="${LIVE_DATA_DIR}/firefly/postgres" \
   --exclude="${LIVE_DATA_DIR}/ollama" \
   --exclude="${LIVE_DATA_DIR}/minecraft/backups" \
   --exclude="${LIVE_DATA_DIR}/hytale/data/Server/logs" \

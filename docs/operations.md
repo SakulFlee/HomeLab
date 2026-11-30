@@ -130,9 +130,9 @@ sudo btrfs subvolume list /srv/snapshots
 
 ## PostgreSQL upgrades
 
-Forgejo, Fluxer and Paperless each run their own `postgres:19-alpine` under
-`/srv/docker/<stack>/postgres*`. A PostgreSQL major is a data migration, not an
-image bump: from 18 on, the cluster lives in
+Forgejo, Fluxer, Paperless and Firefly each run their own `postgres:19-alpine`
+under `/srv/docker/<stack>/postgres*`. A PostgreSQL major is a data migration,
+not an image bump: from 18 on, the cluster lives in
 `/var/lib/postgresql/<major>/docker` and the mount must be the parent
 `/var/lib/postgresql`. Bumping the tag against an older cluster makes the
 entrypoint refuse to start:
@@ -145,7 +145,7 @@ Counter to that, there appears to be PostgreSQL data in:
 Renovate proposes these majors like any other update. Merging the PR is fine;
 the stack only breaks when it is next recreated, which is why a merged major
 should be either migrated soon or pinned back. Note that Renovate bumps all
-three stacks in one branch.
+four stacks in one branch.
 
 Procedure, per database:
 
@@ -196,12 +196,13 @@ Dendra   disabled  check        restic check --read-data-subset=10%
 ```
 
 - `backup.sh` stops Forgejo and Minecraft while it runs, dumps the
-  Forgejo, Fluxer and Paperless PostgreSQL databases, asks Hytale for its own
-  archive, then backs up `/srv/docker` and the dumps.
+  Forgejo, Fluxer, Paperless and Firefly PostgreSQL databases, asks Hytale for
+  its own archive, then backs up `/srv/docker` and the dumps.
 - Excluded: Forgejo's generated archive cache and PGDATA, Fluxer's Postgres and
   search/NATS/Valkey data, Paperless's PGDATA, derived search index and NAS
-  export mirror, Ollama's re-downloadable model store, Minecraft's own backups,
-  Hytale logs, the runner, Renovate, and the whole Syncthing tree.
+  export mirror, Firefly's PGDATA, Ollama's re-downloadable model store,
+  Minecraft's own backups, Hytale logs, the runner, Renovate, and the whole
+  Syncthing tree.
 - The NAS photo library is a second, separately tagged snapshot (`--tag nas`).
   It runs only when `/mnt/nas/personal` is a live cifs mount: an unmounted
   share is an ordinary directory on the root filesystem, and a snapshot of it
@@ -534,6 +535,66 @@ the LAN or the WireGuard tunnel; the Caddy site imports `vpn_only`.
 - This is a fresh library. The pre-Docker installation left no database, so
   there is nothing from the old deployment to import.
 
+## Firefly III
+
+`stacks/firefly` is Firefly III 6.7.14 with its own PostgreSQL 19, the upstream
+daily cron and the Firefly III Data Importer 2.3.7. Reach it at
+`https://firefly.sakul-flee.de` and the importer at
+`https://firefly-import.sakul-flee.de`, both from the LAN or the WireGuard
+tunnel; the Caddy sites import `vpn_only`.
+
+- Four containers: `firefly` (web/PHP), `firefly-db`, `firefly-cron` and
+  `firefly-importer`. `firefly` and `firefly-importer` join the `proxy` network;
+  `firefly-db` and `firefly-cron` stay on the stack network. The two UIs publish
+  `127.0.0.1:8081` and `127.0.0.1:8082` for `healthcheck.sh`, so there is no
+  LAN-facing host port and no `ufw`/`bootstrap.sh` change.
+- Data lives under `/srv/docker/firefly`: `storage/` (uploads, Passport OAuth
+  keys, file sessions, framework cache), `importer/` (import configurations and
+  sessions) and `postgres/`. Both storage trees are owned by UID/GID 33
+  (`www-data` in the Debian-based Firefly image); PostgreSQL runs as 70.
+- PostgreSQL 19 mounts `/var/lib/postgresql`, not `.../data` — the same layout
+  trap as Forgejo. See "PostgreSQL upgrades" for major bumps.
+- The three secrets are `firefly_app_key`, `firefly_db_password` and
+  `firefly_static_cron_token`, rendered as Docker secrets and read through
+  `APP_KEY_FILE`, `DB_PASSWORD_FILE` and `STATIC_CRON_TOKEN_FILE`.
+  `firefly_app_key` must be exactly 32 characters and **must never be
+  regenerated** on an existing database; `render-secrets.sh` refuses to run if
+  it or the cron token is not 32 characters. See [secrets.md](secrets.md).
+- Firefly has no admin-bootstrap environment variable. The first account
+  created at `/register` becomes the owner and admin; Firefly runs in
+  single-user mode, so registration closes after that account exists. Create it
+  immediately after the first deploy.
+- The whole `storage/` tree is a bind mount, not just `storage/upload`. Firefly
+  generates its Passport OAuth keys and file sessions there; without the mount,
+  every recreate would invalidate personal access tokens and log all users out.
+  A restore must bring `storage/` back with the same `firefly_app_key`.
+- `APP_URL=https://firefly.sakul-flee.de` and `TRUSTED_PROXIES=**` are a pair.
+  Without them, Caddy-terminated requests make Firefly emit `http://` links and
+  break its CSP/forms. `COOKIE_SECURE=true` keeps the session cookie HTTPS-only.
+- `firefly-cron` installs `tzdata` in the Alpine container and runs
+  `wget http://firefly:8080/api/v1/cron/<token>` at 03:00 local time. The API
+  token is the 32-character `STATIC_CRON_TOKEN`, not a user token. If the cron
+  log is empty, check the token length first.
+- The importer is initially configured without a Personal Access Token: open
+  it, enter `https://firefly.sakul-flee.de`, and create an OAuth client in
+  Firefly under **Profile → OAuth** for the client ID it asks for. A Personal
+  Access Token (`firefly_import_token`) is only needed for unattended
+  `/autoimport` or `/autoupload` runs, which are **not** enabled. For German
+  bank connections the usual path is GoCardless Bank Account Data
+  (`NORDIGEN_ID`/`NORDIGEN_KEY`); otherwise download CSV/CAMT/MT940 from the
+  bank portal and import the file.
+- `firefly.sakul-flee.de` and `firefly-import.sakul-flee.de` are in
+  `cloudflare-ddns`'s `IP4_DOMAINS` and in the CoreDNS split-horizon pattern.
+  Both records must be DNS-only, or the `vpn_only` gate sees a Cloudflare edge
+  and returns 403.
+- `backup.sh` takes a hot `pg_dump`; restic includes `storage/` and `importer/`
+  but excludes PGDATA. Restore in [restore.md](restore.md).
+- The first deploy after adding the three sops keys is a secrets change, which
+  `deploy.sh` treats as "recreate every stack". Apply it with
+  `sudo DEPLOY_STACKS="firefly coredns cloudflare-ddns caddy" \
+  /opt/homelab/scripts/deploy.sh --force` to avoid restarting Fluxer, Forgejo
+  and the game servers for an unrelated reason.
+
 ## Ollama (local AI)
 
 `stacks/ollama` is the local model server behind Paperless' AI features and an
@@ -674,7 +735,9 @@ the image's `node` user (1000), and the 990 process cannot create
   passphrase offline.
 - Never regenerate Forgejo's `SECRET_KEY` on an existing database. Paperless's
   `paperless_secret_key` is similar, but losing it only invalidates sessions
-  and tokens; document data is unaffected.
+  and tokens; document data is unaffected. Firefly's `firefly_app_key` is in
+  the same class: never rotate it on an existing database, and restore it
+  together with the `storage/` tree.
 
 ## Troubleshooting
 
@@ -694,6 +757,11 @@ common symptoms:
 | `paperless.sakul-flee.de` returns 400 | `PAPERLESS_URL` or Caddy's `header_up Host` is missing/wrong |
 | Paperless exits asking for `PAPERLESS_SECRET_KEY` | `/run/homelab/secrets/paperless/paperless_secret_key` is missing or empty; re-run `render-secrets.sh` |
 | Paperless cannot authenticate to its database | the role password is set only on first init; changing `paperless_db_password` needs a fresh database or an `ALTER ROLE` |
+| `firefly.sakul-flee.de` returns 403 | the A record is proxied; it must be DNS-only, and CoreDNS must serve the split-horizon answer |
+| Firefly refuses to start and logs an `APP_KEY` warning | `firefly_app_key` is missing, has a trailing newline or is not exactly 32 characters; re-run `render-secrets.sh` and check its length |
+| Firefly links or forms point at `http://` | `APP_URL` or `TRUSTED_PROXIES=**` is missing from `stacks/firefly/compose.yaml` |
+| Firefly's cron never runs | `firefly_static_cron_token` is not 32 characters, or `docker logs firefly-cron` shows the `wget` failing |
+| Firefly API tokens stop working after a deploy | `storage/` was not preserved or `firefly_app_key` changed; see "Firefly III" |
 | AI suggestions return 503 | Ollama is down, the model is not pulled, or the request exceeded `PAPERLESS_AI_LLM_REQUEST_TIMEOUT`; check `docker logs ollama` |
 | AI chat says "something went wrong" | the generation model or LLM index is unavailable; check `ollama ps` and rebuild the index |
 | Ollama is slower than expected | inference is CPU-only by design; a concurrent build takes the cores. `ollama ps` reporting `CPU` is correct, not a fault |

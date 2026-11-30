@@ -118,6 +118,24 @@ paperless.sakul-flee.de {
 	}
 }
 
+firefly.sakul-flee.de {
+	import vpn_only
+
+	# Firefly derives its links from APP_URL and TRUSTED_PROXIES; header_up Host
+	# keeps the request consistent with the name the browser used.
+	reverse_proxy firefly:8080 {
+		header_up Host {http.request.host}
+	}
+}
+
+firefly-import.sakul-flee.de {
+	import vpn_only
+
+	reverse_proxy firefly-importer:8080 {
+		header_up Host {http.request.host}
+	}
+}
+
 # ---------------------------------------------------------------------------
 # Media (WireGuard only)
 # ---------------------------------------------------------------------------

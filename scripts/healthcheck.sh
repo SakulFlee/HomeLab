@@ -85,6 +85,17 @@ if stack_exists paperless; then
     && pass "paperless HTTP" || bad "paperless HTTP"
 fi
 
+if stack_exists firefly; then
+  for c in firefly firefly-db firefly-cron firefly-importer; do
+    if running "${c}"; then pass "${c} container"; else bad "${c} container"; fi
+  done
+  # /health runs a database query, so this checks the app and its PostgreSQL.
+  http_ok "http://127.0.0.1:8081/health" \
+    && pass "firefly HTTP" || bad "firefly HTTP"
+  http_ok "http://127.0.0.1:8082/health" \
+    && pass "firefly importer HTTP" || bad "firefly importer HTTP"
+fi
+
 if stack_exists coredns; then
   running coredns && pass "coredns container" || bad "coredns container"
   if command -v dig >/dev/null 2>&1; then

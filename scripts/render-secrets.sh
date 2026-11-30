@@ -23,6 +23,7 @@ ensure_runtime_dirs
 install -d -m 0700 "${RUNTIME_SECRETS_DIR}"
 install -d -m 0700 "${RUNTIME_SECRETS_DIR}/forgejo"
 install -d -m 0700 "${RUNTIME_SECRETS_DIR}/paperless"
+install -d -m 0700 "${RUNTIME_SECRETS_DIR}/firefly"
 
 tmp="$(mktemp /run/homelab/secrets/.decrypted.XXXXXX)"
 iot_conf_tmp=""
@@ -47,6 +48,10 @@ required_keys=(
   paperless_secret_key
   paperless_db_password
   paperless_admin_password
+
+  firefly_app_key
+  firefly_db_password
+  firefly_static_cron_token
 
   fluxer_postgres_password
   fluxer_search_api_key
@@ -131,6 +136,21 @@ write_secret forgejo_smtp_password "${RUNTIME_SECRETS_DIR}/forgejo/forgejo_smtp_
 write_secret paperless_secret_key "${RUNTIME_SECRETS_DIR}/paperless/paperless_secret_key"
 write_secret paperless_db_password "${RUNTIME_SECRETS_DIR}/paperless/paperless_db_password"
 write_secret paperless_admin_password "${RUNTIME_SECRETS_DIR}/paperless/paperless_admin_password"
+
+# Firefly III reads these through Docker secrets (APP_KEY_FILE,
+# DB_PASSWORD_FILE, STATIC_CRON_TOKEN_FILE). APP_KEY and the cron token must be
+# exactly 32 characters; the image refuses to start on a missing or example
+# APP_KEY, and a bad cron token makes the 03:00 job fail silently. write_secret
+# uses `jq -j`, so a newline pasted into sops becomes a 33rd character here.
+firefly_app_key="$(jq -j '.firefly_app_key' "${tmp}")"
+firefly_cron_token="$(jq -j '.firefly_static_cron_token' "${tmp}")"
+[[ ${#firefly_app_key} -eq 32 ]] \
+  || die "firefly_app_key must be exactly 32 characters (got ${#firefly_app_key}); see docs/secrets.md"
+[[ ${#firefly_cron_token} -eq 32 ]] \
+  || die "firefly_static_cron_token must be exactly 32 characters (got ${#firefly_cron_token}); see docs/secrets.md"
+write_secret firefly_app_key "${RUNTIME_SECRETS_DIR}/firefly/firefly_app_key"
+write_secret firefly_db_password "${RUNTIME_SECRETS_DIR}/firefly/firefly_db_password"
+write_secret firefly_static_cron_token "${RUNTIME_SECRETS_DIR}/firefly/firefly_static_cron_token"
 
 # Compose env-file values are interpolated: a literal $ starts a variable. A
 # bcrypt hash or a random token containing $ would otherwise be mangled. Escape
