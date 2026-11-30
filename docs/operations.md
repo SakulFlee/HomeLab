@@ -646,11 +646,13 @@ it is WireGuard-only. The CSV/Data Importer path stays available as a fallback.
   run is wanted. The endpoint is
   `http://firefly-fints:8080/?automate=true&config=ing.json`; a daily cron
   sidecar or host timer can be added once the first import has succeeded.
-- `firefly-fints-cron` runs every `ing-*.json` **except `ing-depot.json`** at
-  04:00, sequentially. Each automated config needs the
-  `choose_account_automation` block (IBAN, Firefly account ID, `from`/`to`,
-  e.g. `now - 7 days` → `now`) and `skip_transaction_review: "true"`. The depot
-  has no IBAN, so it has no automation block and stays manual. Logs are in
+- `firefly-fints-cron` runs every `ing-*.json` at 04:00, sequentially. Each
+  automated config needs the `choose_account_automation` block (IBAN, Firefly
+  account ID, `from`/`to`, e.g. `now - 7 days` → `now`) and
+  `skip_transaction_review: "true"`. Manual configs use a leading underscore,
+  e.g. `_ing-manual.json`; the runner only matches `ing-*.json`, so they stay
+  in the start-page dropdown but out of the daily run. The depot has no IBAN,
+  so it is manual (and may return no transactions at all). Logs are in
   `docker logs firefly-fints-cron`; a failure there is not yet wired into the
   notification chain, so check it after the 60-day retention window matters.
 

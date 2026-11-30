@@ -15,6 +15,8 @@ found=0
 for file in /configs/ing-*.json; do
   [ -e "$file" ] || continue
   name="$(basename "$file")"
+  # Manual configs use a leading underscore and never match ing-*.json. The
+  # explicit depot skip keeps older installs (ing-depot.json) out of the run.
   [ "$name" = "ing-depot.json" ] && continue
   found=1
 
