@@ -22,7 +22,7 @@ install -d -m 0700 -o 1000 -g 1000 "${LIVE_DATA_DIR}/forgejo/ssh-keys"
 # directory; the image creates the major-version subdirectory itself.
 install -d -m 0700 -o 70 -g 70 "${LIVE_DATA_DIR}/forgejo/postgres"
 
-# Minecraft UID 988, Hytale UID 989, OpenCode UID 990, Syncthing UID 1000.
+# Minecraft UID 988, Hytale UID 989, OpenCode UID 990.
 install -d -m 0755 -o 988 -g 988 "${LIVE_DATA_DIR}/minecraft"
 install -d -m 0755 -o 989 -g 989 "${LIVE_DATA_DIR}/hytale/data"
 install -d -m 0700 -o 989 -g 989 "${LIVE_DATA_DIR}/hytale/secrets"
@@ -58,8 +58,6 @@ if [[ -n "$(find "${LIVE_DATA_DIR}/openchamber" ! -user 990 -print -quit 2>/dev/
 fi
 # Hermes Agent is no longer deployed; its data directory is left on the host for
 # the operator to remove by hand.
-install -d -m 0700 -o 1000 -g 1000 "${LIVE_DATA_DIR}/syncthing/config"
-install -d -m 0755 -o 1000 -g 1000 "${LIVE_DATA_DIR}/syncthing/data"
 
 # Fluxer: postgres is 70; the rest are managed by their images.
 install -d -m 0700 -o 70 -g 70 "${LIVE_DATA_DIR}/fluxer/postgres-data"

@@ -56,8 +56,8 @@ the stacks are applied. It is a local rollback point for bind-mounted app data,
 not a backup: it lives on the same NVMe, and `backup.sh`/restic is the off-box
 copy.
 
-The snapshot covers **everything** under `/srv/docker`, including Syncthing,
-the Forgejo runner cache/workspaces, OpenCode and the Ollama model store. Those
+The snapshot covers **everything** under `/srv/docker`, including the Forgejo
+runner cache/workspaces, OpenCode and the Ollama model store. Those
 directories are much larger than the actual app state; changes in them create
 exclusive extents in older snapshots. Before the retention was added, 39
 snapshots accumulated and pinned enough of the root filesystem to fill it.
@@ -96,8 +96,6 @@ first; the helper does not stop services.
 3. **Forgejo runner** (`/srv/docker/forgejo-runner`) — stop
    `stacks/forgejo-runner`. Run the weekly cache cleanup first so the copy is
    smaller.
-4. **Syncthing** (`/srv/docker/syncthing`) — stop `stacks/syncthing`; do this
-   last, it is the largest tree.
 
 For a single path:
 
@@ -118,8 +116,8 @@ its next AI request.
 After the conversion, the parent snapshot shows that path as an empty
 directory. A rollback of the parent subvolume therefore does **not** restore the
 nested data: keep using restic for the real copies, and do not expect
-`btrfs subvolume snapshot` rollback to cover Syncthing, the runner caches or
-Ollama models.
+`btrfs subvolume snapshot` rollback to cover the runner caches or Ollama
+models.
 
 Rollback of a bad deploy:
 
@@ -202,7 +200,7 @@ Dendra   disabled  check        restic check --read-data-subset=10%
   search/NATS/Valkey data, Paperless's PGDATA, derived search index and NAS
   export mirror, Firefly's PGDATA, the FinTS importer's credential config,
   Ollama's re-downloadable model store, Minecraft's own backups, Hytale logs,
-  the runner, Renovate, and the whole Syncthing tree.
+  the runner, and Renovate.
 - The NAS photo library is a second, separately tagged snapshot (`--tag nas`).
   It runs only when `/mnt/nas/personal` is a live cifs mount: an unmounted
   share is an ordinary directory on the root filesystem, and a snapshot of it

@@ -39,7 +39,7 @@ Tapo / Idoo / filter ── 2.4 GHz WPA2 ── wlp2s0 192.168.179.1/24
 | `100.64.0.0/10` (WireGuard) | denied |
 | `10.0.0.0/8`, `172.16.0.0/12`, `169.254.0.0/16` | denied |
 | another IoT client | denied |
-| Docker-published ports (Caddy, Forgejo, Syncthing, …) | denied via `DOCKER-USER` |
+| Docker-published ports (Caddy, Forgejo, Dockge, …) | denied via `DOCKER-USER` |
 | every other host service (SSH, Dockge, wg-easy, …) | denied by ufw's input policy |
 
 There is no mDNS/SSDP reflection across the boundary. The devices are

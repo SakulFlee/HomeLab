@@ -68,14 +68,6 @@ chamber.sakul-flee.de {
 	}
 }
 
-syncthing.sakul-flee.de {
-	import vpn_only
-
-	reverse_proxy syncthing:8384 {
-		header_up Host {http.request.host}
-	}
-}
-
 vpn.sakul-flee.de, wireguard-ui.sakul-flee.de {
 	import vpn_only
 

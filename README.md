@@ -44,7 +44,7 @@ out at `/opt/homelab` on the host; `deploy.sh` runs as root from there.
 | Website | `sakul-flee.de` |
 | Minecraft | `minecraft.sakul-flee.de:25565` |
 | Hytale | `hytale.sakul-flee.de:5520/udp` |
-| Admin (LAN/VPN only) | `dockge.`, `vpn.`, `syncthing.`, `opencode.`, `paperless.`, `firefly.`, `firefly-import.` |
+| Admin (LAN/VPN only) | `dockge.`, `vpn.`, `opencode.`, `paperless.`, `firefly.`, `firefly-import.` |
 | Firefly FinTS importer (VPN only) | `firefly-fints.sakul-flee.de` |
 | Media (VPN only) | `sonarr.`, `radarr.`, `prowlarr.`, `qbittorrent.`, `jellyfin.`, `kavita.` |
 | ntfy (self-hosted relay) | `ntfy.sakul-flee.de`, authenticated |

@@ -166,6 +166,14 @@ of data directories. Inspecting and reversible changes are fine.
   import over the NAS mount is a move (seeding stops) or a copy (2x space).
   This is the one reason to mount the media share over NFSv3 instead: NFS
   supports hardlinks, SMB does not.
+- **gluetun's healthcheck tests the tunnel, not the internet.** The image's
+  own check waits for DNS and the public-IP lookup, which on a recreate can
+  outlast the start period while PIA retries a TLS handshake. `compose up
+  --wait` then aborts the whole deploy before qBittorrent is created (`condition
+  service_healthy`). The override checks `tun0` and the default route instead;
+  gluetun's `HEALTH_RESTART_VPN` still validates the real path internally. Do
+  not "fix" a deploy failure by dropping the dependency: qBittorrent is bound
+  to `tun0` and must not start before it exists.
 - **A dockerd restart leaves the runner and Dockge on a dead socket.** With
   `live-restore: true` containers keep running across `systemctl restart docker`
   (including the one an upgrade triggers), but their bind mount of
@@ -309,7 +317,7 @@ of data directories. Inspecting and reversible changes are fine.
   write, and the Forgejo runner mounts the Docker socket, so use a dedicated
   non-admin user or disable Actions on repos OpenCode can write.
 - **Deploy snapshots are local rollback points, not backups.** `deploy.sh`
-  snapshots all of `/srv/docker`, which includes Syncthing, the Forgejo runner
+  snapshots all of `/srv/docker`, which includes the Forgejo runner
   cache/workspaces, OpenCode and the Ollama model store. Changes in those large
   trees create exclusive extents in older snapshots. Keep the retention short
   (`DEPLOY_SNAPSHOT_KEEP`, default 3), keep `DEPLOY_MIN_FREE_MB` (default
@@ -324,9 +332,6 @@ of data directories. Inspecting and reversible changes are fine.
   and `compose down` cannot remove the network. Restart dockerd (live restore
   keeps containers up) or give the stack a fresh network name; do not remove
   `/var/lib/docker/network/files/local-kv.db`.
-- **Syncthing folders live on the config volume.** `HOME=/var/syncthing`, so
-  `~/…` paths resolve under `/srv/docker/syncthing/config`. `backup.sh`
-  therefore excludes the whole `syncthing` tree, not just `syncthing/data`.
 - **The IoT AP is a host unit, not a stack.** `wlp2s0` (MT7921) is a 2.4 GHz-only
   routed network: `hostapd`, a dedicated dnsmasq and a `DOCKER-USER` rule.
   `bootstrap.sh` installs it; `deploy.sh` does not. After changing

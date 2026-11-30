@@ -377,7 +377,7 @@ write_stack_env minecraft \
 write_stack_env hytale \
   printf 'HYTALE_PORT=%s\n' "${HYTALE_PORT:-5520}"
 
-for stack in coredns dockge syncthing; do
+for stack in coredns dockge; do
   write_stack_env "${stack}" \
     printf 'LAN_IP=%s\n' "${LAN_IP:-192.168.178.200}"
 done

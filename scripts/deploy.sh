@@ -149,7 +149,6 @@ ordered_stacks=(
   media
   opencode
   openchamber
-  syncthing
   homeassistant
   website
   forgejo-runner
@@ -225,8 +224,8 @@ if command -v btrfs >/dev/null 2>&1 && btrfs subvolume show /srv/docker >/dev/nu
 
   # Every deploy used to leave another snapshot behind. Keep a short rollback
   # window; the snapshots share extents with the live data but pin whatever
-  # changed afterwards, and /srv/docker now holds hundreds of GB of Syncthing,
-  # runner and model data.
+  # changed afterwards, and /srv/docker holds hundreds of GB of runner and
+  # model data.
   keep="${DEPLOY_SNAPSHOT_KEEP:-3}"
   [[ "${keep}" =~ ^[0-9]+$ ]] && (( keep > 0 )) || keep=3
   mapfile -t old_snaps < <(ls -1dt /srv/snapshots/deploy-* 2>/dev/null | tail -n +$((keep + 1)))

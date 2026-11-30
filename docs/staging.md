@@ -41,12 +41,12 @@ HYTALE_PORT=5521
 FLUXER_LIVEKIT_TCP_PORT=7881
 FLUXER_LIVEKIT_UDP_PORT=7882
 
-DEPLOY_STACKS="forgejo fluxer minecraft hytale coredns dockge syncthing website"
+DEPLOY_STACKS="forgejo fluxer minecraft hytale coredns dockge website"
 SKIP_HEALTHCHECK=1
 EOF
 ```
 
-`LAN_IP` changes CoreDNS, Dockge, Syncthing and Caddy's host-LAN target.
+`LAN_IP` changes CoreDNS, Dockge and Caddy's host-LAN target.
 `FORGEJO_SSH_HOST_PORT` avoids the laptop's own sshd on 22. On production,
 `bootstrap.sh` writes `/etc/homelab/host.env` with the real values and does not
 set `DEPLOY_STACKS` or `SKIP_HEALTHCHECK`.

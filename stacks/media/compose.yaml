@@ -41,15 +41,17 @@ services:
       FIREWALL_INPUT_PORTS: "8080"
     env_file:
       - /run/homelab/secrets/media.env
-    # The image's own healthcheck allows 10s + 3x5s, which is not enough for a
-    # PIA handshake that retries once. `compose up --wait` then fails the whole
-    # deploy before qBittorrent is created, so give the tunnel two minutes to
-    # come up. The test is the image's.
+    # The image's own healthcheck waits for DNS and the public-IP lookup, which
+    # on a recreate can take longer than the start period while PIA retries a
+    # TLS handshake. `compose up --wait` then fails the whole deploy before
+    # qBittorrent exists. Test the tunnel itself instead: the interface and the
+    # default route appear within seconds of OpenVPN connecting. gluetun's own
+    # HEALTH_RESTART_VPN logic still validates the real path internally.
     healthcheck:
-      test: ["CMD", "/gluetun-entrypoint", "healthcheck"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
+      test: ["CMD-SHELL", "/sbin/ip link show tun0 >/dev/null 2>&1 && /sbin/ip route get 1.1.1.1 | grep -q 'dev tun0'"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
       start_period: 120s
     volumes:
       # Keeps PIA's server selection and the forwarded-port state across
