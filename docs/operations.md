@@ -552,6 +552,12 @@ tunnel; the Caddy sites import `vpn_only`.
   keys, file sessions, framework cache), `importer/` (import configurations and
   sessions) and `postgres/`. Both storage trees are owned by UID/GID 33
   (`www-data` in the Debian-based Firefly image); PostgreSQL runs as 70.
+- The importer's bind mount starts empty: Docker copies the image's `storage/`
+  skeleton into a named volume, not into a bind mount. `prepare-data.sh`
+  therefore creates `importer/{uploads,configurations,import-jobs,jobs,
+  conversion-routines,submission-routines,fake-data,app/public,framework,...}`
+  explicitly. Without `uploads` the upload page fails with "Make sure that
+  directory /var/www/html/storage/uploads exists and is writeable".
 - PostgreSQL 19 mounts `/var/lib/postgresql`, not `.../data` — the same layout
   trap as Forgejo. See "PostgreSQL upgrades" for major bumps.
 - The three secrets are `firefly_app_key`, `firefly_db_password` and

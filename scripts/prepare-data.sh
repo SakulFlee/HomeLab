@@ -81,7 +81,17 @@ install -d -m 0750 -o 999 -g 999 "${LIVE_DATA_DIR}/paperless/valkey"
 # whole storage tree is mounted so Passport OAuth keys and file sessions survive
 # a recreate; see docs/operations.md.
 install -d -m 0755 -o 33 -g 33 "${LIVE_DATA_DIR}/firefly/storage"
-install -d -m 0755 -o 33 -g 33 "${LIVE_DATA_DIR}/firefly/importer"
+# The importer's entrypoint uses the shared base image, whose finalize script
+# only creates Firefly's storage skeleton (upload/, logs/, framework/...). The
+# importer expects its own tree, and Docker copies the image's storage into a
+# named volume but not into a bind mount. Create it explicitly, or the upload
+# page fails with "Make sure that directory .../storage/uploads exists".
+for dir in app/public configurations conversion-routines debugbar fake-data \
+           framework/cache framework/cache/data framework/sessions \
+           framework/testing framework/views import-jobs jobs logs \
+           submission-routines uploads; do
+  install -d -m 0755 -o 33 -g 33 "${LIVE_DATA_DIR}/firefly/importer/${dir}"
+done
 install -d -m 0700 -o 70 -g 70 "${LIVE_DATA_DIR}/firefly/postgres"
 
 # Media: the *arr containers, qBittorrent and Kavita run as 1000; Jellyfin and
