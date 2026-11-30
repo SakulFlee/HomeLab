@@ -21,6 +21,11 @@ services:
       # backup.sh excludes it from restic on purpose: if the host is lost,
       # re-enter the credentials instead of restoring them from a backup.
       - /srv/docker/firefly-fints/configurations:/app/configurations
+      # The upstream skip_form macro auto-submits after 2 seconds, which makes
+      # the account picker unusable for no-IBAN accounts. This override leaves
+      # the Proceed/Submit buttons in charge; headless runs use the server-side
+      # ?automate=true path and do not depend on the macro.
+      - ./macros.twig:/app/public/html/macros.twig:ro
     healthcheck:
       # The image is Alpine with BusyBox wget; the index page is the UI.
       # Use 127.0.0.1, not localhost: PHP's built-in server binds IPv4 only,
