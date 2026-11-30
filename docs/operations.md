@@ -307,7 +307,7 @@ kavita         /personal (read-only) for comics
   as Host otherwise, and every request through Caddy fails.
 - Jellyfin is reachable only over the VPN by design. Remote clients need the
   WireGuard tunnel; `JELLYFIN_PublishedServerUrl` points at the VPN-only name.
-- VPN credentials are `pia_username` / `pia_password` in sops, rendered to
+- VPN credentials are `vpn_pia_username` / `vpn_pia_password` in sops, rendered to
   `/run/homelab/secrets/media.env`. Only gluetun reads that file; the \*arr
   containers stay outside the tunnel.
 
