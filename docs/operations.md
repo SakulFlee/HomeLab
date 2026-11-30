@@ -616,6 +616,15 @@ it is WireGuard-only. The CSV/Data Importer path stays available as a fallback.
   online-banking login: Zugangsnummer + Internetbanking PIN, or Benutzername +
   Passwort. The mobilePIN, DiBa-Key, Telebanking PIN and photoTAN-PIN are not
   used by FinTS.
+- ING answers the statement request with CAMT (the log says “Bank supports CAMT
+  XML format (HICAZS)” and “Using statement format: camt”). A multi-year range
+  can come back as an empty CAMT statement (“No transactions found for date
+  range”); import 30–90 days at a time. The saved job uses `now - 7 days` to
+  `now`.
+- The UI does not save the form. A job is a JSON file in
+  `/srv/docker/firefly-fints/configurations`; the start-page dropdown lists
+  only those files. `bank_fints_persistence` must be the base64 encoding of the
+  persistence string shown on the “Import finished” page.
 - ING requires a website login roughly every 90 days; after it, the saved
   persistence string allows TAN-free imports again. The persistence string and
   the bank PIN are bearer secrets for read access to the account. When that
