@@ -277,8 +277,8 @@ everything else runs on the homelab.
 
 ## Media
 
-`stacks/media` runs Prowlarr, Sonarr, Radarr, qBittorrent, Jellyfin and Kavita
-in one compose project, so they talk over the compose network instead of
+`stacks/media` runs Prowlarr, Byparr, Sonarr, Radarr, qBittorrent, Jellyfin and
+Kavita in one compose project, so they talk over the compose network instead of
 published host ports. Nothing is published: the only way in is Caddy, and those
 names use the `vpn_strict` gate, so a LAN client gets a 403.
 
@@ -286,6 +286,7 @@ names use the `vpn_strict` gate, so a LAN client gets a 403.
 gluetun        PIA tunnel, kill switch; qBittorrent shares its network namespace
 qbittorrent    downloads. incomplete on NVMe, completed on the NAS
 prowlarr       indexers
+byparr         Cloudflare/anti-bot solver for the indexers Prowlarr tags
 sonarr         /data/Shows
 radarr         /data/Movies
 jellyfin       /data (read-only) and /personal (read-only), VAAPI on /dev/dri
@@ -309,6 +310,45 @@ kavita         /personal (read-only) for comics
 - VPN credentials are `vpn_pia_username` / `vpn_pia_password` in sops, rendered to
   `/run/homelab/secrets/media.env`. Only gluetun reads that file; the \*arr
   containers stay outside the tunnel.
+
+### Anti-bot solver (Byparr)
+
+Cloudflare-protected indexers need a browser to hand Prowlarr a `cf_clearance`
+cookie. FlareSolverr was archived upstream, so `stacks/media` runs **Byparr**,
+which is a maintained drop-in for its `/v1` API.
+
+Wiring it up is a one-time manual step in Prowlarr (it lives in Prowlarr's
+database, not in a config file this repository can render):
+
+1. Settings → Indexers → Indexer Proxies → `+` → **FlareSolverr** (the protocol
+   name; Byparr implements it).
+2. Host `http://byparr:8191/`, tags `byparr`, request timeout 60 s. Leave the
+   rest at default.
+3. Add the `byparr` tag to the indexers that return
+   `Unable to access …, blocked by CloudFlare Protection`.
+
+Only tagged indexers are routed through it, so a private tracker is never sent
+to the solver. The container is not named `flaresolverr` on purpose: an
+`http://flaresolverr:8191/` host copied from a guide would resolve nowhere.
+
+- It runs **outside** gluetun. Prowlarr discards the solved page and re-fetches
+  the URL itself with the cookie, from the host's public IP; a solve made
+  through PIA would be bound to the VPN address and challenged again.
+- Nothing is published and there is no authentication. Reach it with
+  `docker exec prowlarr ...`, not from the LAN.
+- Budget ~1–2 GB while it is solving: a headless Firefox plus `shm_size: 1gb`.
+  The browser only starts when Prowlarr actually sends a request, and it idles
+  far below that, so leaving the container up is cheap.
+- The first search per indexer takes 30 s–2 min while the challenge is solved;
+  later ones reuse the cookie. A burst of three health checks can exceed
+  Prowlarr's timeout and mark the indexer unhealthy until the next cycle.
+- Byparr only fixes the challenge, not the replay. Sites that fingerprint the
+  replaying TLS client (1337x is the known one) still fail with
+  `CloudFlareProtectionException`. The workaround is
+  [byparr-proxy](https://github.com/omerefr/byparr-proxy), a per-site HTTP
+  passthrough plus a custom Cardigann definition that returns Byparr's body
+  directly. It is not deployed here: it is an unversioned single-file project,
+  needs one container per site, and makes each search as slow as a fresh solve.
 
 ## Cleanup
 

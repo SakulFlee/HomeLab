@@ -91,6 +91,53 @@ services:
     volumes:
       - /srv/docker/media/prowlarr/config:/config
 
+  # Anti-bot solver for the indexers Prowlarr tags with it. FlareSolverr is
+  # archived upstream; Byparr is the maintained fork and speaks the same /v1
+  # API, so Prowlarr still configures it as an indexer proxy of type
+  # "FlareSolverr" (Settings -> Indexers -> Indexer Proxies).
+  #
+  # Deliberately outside gluetun: Prowlarr replays the cf_clearance cookie from
+  # the host's own public IP, so a challenge solved through PIA would be bound
+  # to a different address and rejected again. Never published either: it has no
+  # authentication, and only Prowlarr on the compose network calls it.
+  byparr:
+    image: ghcr.io/thephaseless/byparr:3.1.1
+    container_name: byparr
+    restart: unless-stopped
+    # A headless Firefox writes hard. Keep its temp files and shared memory off
+    # the NVMe; /cache stays on the image because it holds the browser itself.
+    shm_size: "1gb"
+    tmpfs:
+      - /tmp:exec,mode=1777,size=1G
+    environment:
+      TZ: Europe/Berlin
+      # Pin these, or Byparr derives them from its egress IP through a GeoIP
+      # download and a public-IP lookup, and a failure there retries on a
+      # backoff. The egress is a German residential line, so the browser should
+      # look German as well.
+      BROWSER_TIMEZONE: Europe/Berlin
+      BROWSER_LOCALE: de-DE
+      # Startup fetches a GeoIP database from GitHub before the port opens, and
+      # invisible-core's per-transfer bound defaults to 30 minutes with three
+      # attempts. A crawling transfer would then hold deploy's flock for over an
+      # hour. Two minutes is ample for this asset on the home line; a failure is
+      # not fatal because the locale and timezone above are pinned.
+      INVISIBLE_DOWNLOAD_DEADLINE: "120"
+    # The image's own check probes /health every 15 minutes with a 5s start
+    # period, so the first probe would only run a quarter of an hour after
+    # start and `compose up --wait` would sit on it. Probe early instead; the
+    # port stays closed until Byparr is actually ready. start_period plus the
+    # retries is sized above the download deadline's worst case, not above a
+    # normal start (which is a few seconds).
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8191/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 360s
+    networks:
+      - default
+
   sonarr:
     <<: *common
     image: lscr.io/linuxserver/sonarr:4.0.20

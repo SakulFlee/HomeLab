@@ -185,7 +185,7 @@ if stack_exists media && docker inspect gluetun >/dev/null 2>&1; then
   else
     bad "gluetun tunnel"
   fi
-  for c in qbittorrent prowlarr sonarr radarr jellyfin kavita; do
+  for c in qbittorrent prowlarr byparr sonarr radarr jellyfin kavita; do
     if running "${c}"; then pass "${c} container"; else bad "${c} container"; fi
   done
   # The UI is only reachable through Caddy's VPN-only gate, which a request

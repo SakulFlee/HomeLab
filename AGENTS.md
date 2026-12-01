@@ -174,6 +174,29 @@ of data directories. Inspecting and reversible changes are fine.
   gluetun's `HEALTH_RESTART_VPN` still validates the real path internally. Do
   not "fix" a deploy failure by dropping the dependency: qBittorrent is bound
   to `tun0` and must not start before it exists.
+- **Byparr must not run inside gluetun.** Prowlarr solves a Cloudflare challenge
+  through the solver, then throws the page away and re-fetches the URL with the
+  `cf_clearance` cookie from its own egress. If the solve happened over PIA, the
+  cookie is bound to the VPN address and the replay is challenged again. Only
+  tagged indexers use it, so private trackers stay direct.
+- **Byparr's image healthcheck probes every 15 minutes.** Its own definition
+  uses `interval: 15m` with a 5 s start period, and Docker uses `interval` (not
+  `start_interval`) during that period, so the first probe comes a quarter of an
+  hour after start and `compose up --wait` waits for it. The stack overrides it
+  with a 30 s interval; keep that override. The port stays closed until the
+  solver is ready, so an early probe is safe.
+- **Byparr's startup fetches a GeoIP database from GitHub before it opens the
+  port.** invisible-core bounds one transfer at 30 minutes and retries three
+  times, so a crawling connection can hold `deploy.sh`'s `flock -n` for over an
+  hour and every timer tick after it. The stack sets
+  `INVISIBLE_DOWNLOAD_DEADLINE=120`; the healthcheck's `start_period` (360 s)
+  plus its retries is sized above that worst case, not above a normal start.
+- **Byparr fixes the challenge, not Prowlarr's cookie replay.** Indexers that
+  fingerprint the replaying TLS/HTTP2 client still return
+  `CloudFlareProtectionException` (1337x is the known one). `byparr-proxy`
+  exists for that: it returns the solver body directly and Prowlarr speaks plain
+  HTTP to it. It is not in the stack — one container and a custom Cardigann
+  definition per site, and every search pays a fresh solve.
 - **A dockerd restart leaves the runner and Dockge on a dead socket.** With
   `live-restore: true` containers keep running across `systemctl restart docker`
   (including the one an upgrade triggers), but their bind mount of
