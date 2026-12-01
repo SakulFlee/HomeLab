@@ -185,14 +185,6 @@ services:
       - default
       - proxy
 
-  kavita:
-    <<: *common
-    image: lscr.io/linuxserver/kavita:0.9.1
-    container_name: kavita
-    volumes:
-      - /srv/docker/media/kavita/config:/config
-      - /mnt/nas/personal:/personal:ro
-
 networks:
   proxy:
     external: true

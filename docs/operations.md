@@ -277,8 +277,8 @@ everything else runs on the homelab.
 
 ## Media
 
-`stacks/media` runs Prowlarr, Byparr, Sonarr, Radarr, qBittorrent, Jellyfin and
-Kavita in one compose project, so they talk over the compose network instead of
+`stacks/media` runs Prowlarr, Byparr, Sonarr, Radarr, qBittorrent and Jellyfin
+in one compose project, so they talk over the compose network instead of
 published host ports. Nothing is published: the only way in is Caddy, and those
 names use the `vpn_strict` gate, so a LAN client gets a 403.
 
@@ -290,7 +290,6 @@ byparr         Cloudflare/anti-bot solver for the indexers Prowlarr tags
 sonarr         /data/Shows
 radarr         /data/Movies
 jellyfin       /data (read-only) and /personal (read-only), VAAPI on /dev/dri
-kavita         /personal (read-only) for comics
 ```
 
 - The NAS mount is `/mnt/nas/media` mapped to `/data`. `Shows`, `Movies` and

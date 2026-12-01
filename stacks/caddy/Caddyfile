@@ -188,14 +188,6 @@ jellyfin.sakul-flee.de {
 	}
 }
 
-kavita.sakul-flee.de {
-	import vpn_strict
-
-	reverse_proxy kavita:5000 {
-		header_up Host {http.request.host}
-	}
-}
-
 # Self-hosted notification relay. Public on purpose: it must be reachable from
 # phones outside the LAN/VPN. ntfy enforces its own authentication.
 ntfy.sakul-flee.de {

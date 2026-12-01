@@ -46,7 +46,7 @@ out at `/opt/homelab` on the host; `deploy.sh` runs as root from there.
 | Hytale | `hytale.sakul-flee.de:5520/udp` |
 | Admin (LAN/VPN only) | `dockge.`, `vpn.`, `opencode.`, `paperless.`, `firefly.`, `firefly-import.` |
 | Firefly FinTS importer (VPN only) | `firefly-fints.sakul-flee.de` |
-| Media (VPN only) | `sonarr.`, `radarr.`, `prowlarr.`, `qbittorrent.`, `jellyfin.`, `kavita.` |
+| Media (VPN only) | `sonarr.`, `radarr.`, `prowlarr.`, `qbittorrent.`, `jellyfin.` |
 | ntfy (self-hosted relay) | `ntfy.sakul-flee.de`, authenticated |
 | Ollama | internal only (`homelab-ai` network), Paperless/OpenCode |
 
