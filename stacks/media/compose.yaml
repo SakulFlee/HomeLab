@@ -131,14 +131,15 @@ services:
     # The image's own check probes /health every 15 minutes with a 5s start
     # period, so the first probe would only run a quarter of an hour after
     # start and `compose up --wait` would sit on it. Probe early instead; the
-    # port stays closed until Byparr is actually ready. start_period plus the
-    # retries is sized above the download deadline's worst case, not above a
-    # normal start (which is a few seconds).
+    # port stays closed until Byparr is actually ready. /health is not cheap —
+    # it launches the browser and loads google.com — so give it the 30s the
+    # image itself allows, and probe once a minute rather than every 30s.
+    # start_period plus the retries still covers the GeoIP deadline above.
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8191/health"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
+      interval: 60s
+      timeout: 30s
+      retries: 3
       start_period: 360s
     networks:
       - default

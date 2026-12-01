@@ -350,14 +350,21 @@ database, not in a config file this repository can render):
 
 1. Settings → Indexers → Indexer Proxies → `+` → **FlareSolverr** (the protocol
    name; Byparr implements it).
-2. Host `http://byparr:8191/`, tags `byparr`, request timeout 60 s. Leave the
-   rest at default.
+2. Host `http://byparr:8191/`, tags `byparr`, request timeout **180 s**. The
+   default 60 s is below Byparr's documented first solve (30 s–2 min), so the
+   first challenge on a site aborts and the indexer looks broken.
 3. Add the `byparr` tag to the indexers that return
    `Unable to access …, blocked by CloudFlare Protection`.
 
 Only tagged indexers are routed through it, so a private tracker is never sent
 to the solver. The container is not named `flaresolverr` on purpose: an
 `http://flaresolverr:8191/` host copied from a guide would resolve nowhere.
+
+The proxy's own **Test** button is a weak signal. It fetches
+`https://prowlarr.servarr.com/v1/ping` and calls the solver only if that ping
+comes back as a Cloudflare challenge — which says nothing about your indexers,
+and a `408 RequestTimeout` there is not evidence that solving is broken. Judge
+it with an indexer that carries the tag.
 
 - It runs **outside** gluetun. Prowlarr discards the solved page and re-fetches
   the URL itself with the cookie, from the host's public IP; a solve made

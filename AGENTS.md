@@ -193,8 +193,16 @@ of data directories. Inspecting and reversible changes are fine.
   uses `interval: 15m` with a 5 s start period, and Docker uses `interval` (not
   `start_interval`) during that period, so the first probe comes a quarter of an
   hour after start and `compose up --wait` waits for it. The stack overrides it
-  with a 30 s interval; keep that override. The port stays closed until the
-  solver is ready, so an early probe is safe.
+  with a 60 s interval; keep that override. The port stays closed until the
+  solver is ready, so an early probe is safe. `/health` is not cheap: it launches
+  the browser and loads google.com, which is why its timeout is 30 s, not the
+  5 s a plain HTTP probe would take.
+- **Prowlarr's "Test" on the indexer proxy is a weak signal.** It fetches
+  `https://prowlarr.servarr.com/v1/ping` and only calls the solver when that
+  ping itself comes back as a Cloudflare challenge, so a 408 there says nothing
+  about your indexers. Worse, Prowlarr's 60 s default request timeout is shorter
+  than Byparr's first solve (30 s-2 min), so a real solver can look broken. Set
+  the proxy to 180 s and judge it with an indexer that carries the tag.
 - **Byparr's startup fetches a GeoIP database from GitHub before it opens the
   port.** invisible-core bounds one transfer at 30 minutes and retries three
   times, so a crawling connection can hold `deploy.sh`'s `flock -n` for over an
