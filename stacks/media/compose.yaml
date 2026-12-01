@@ -39,6 +39,11 @@ services:
       # qBittorrent's WebUI must be reachable from the compose networks even
       # though the container lives in the tunnel namespace.
       FIREWALL_INPUT_PORTS: "8080"
+      # PIA rotates its server IPs, and the built-in list only refreshes with
+      # the image. Pull a fresh list through the tunnel every 20 days; the
+      # updater runs after the tunnel is ready, so it never rescues a boot that
+      # already dialled a retired address.
+      UPDATER_PERIOD: 480h
     env_file:
       - /run/homelab/secrets/media.env
     # The image's own healthcheck waits for DNS and the public-IP lookup, which

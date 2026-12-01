@@ -174,6 +174,16 @@ of data directories. Inspecting and reversible changes are fine.
   gluetun's `HEALTH_RESTART_VPN` still validates the real path internally. Do
   not "fix" a deploy failure by dropping the dependency: qBittorrent is bound
   to `tun0` and must not start before it exists.
+- **PIA rotates VPN server IPs, and gluetun trusts its own persisted list.**
+  `TLS Error: TLS key negotiation failed to occur within 60 seconds` on several
+  remotes is stale data, not a firewall or credential fault: bad credentials log
+  `AUTH_FAILED`, and a blocked port hangs on one address instead of moving on.
+  Refresh with the tag from the stack — `docker run --rm -v
+  /srv/docker/media/gluetun:/gluetun qmcgaw/gluetun:<tag> update -enduser
+  -providers "private internet access"` — then recreate gluetun *and*
+  qBittorrent, which shares gluetun's network namespace. `UPDATER_PERIOD=480h`
+  keeps the list fresh, but the updater only runs after a tunnel is up, so it
+  cannot rescue a boot that already selected a retired IP.
 - **Byparr must not run inside gluetun.** Prowlarr solves a Cloudflare challenge
   through the solver, then throws the page away and re-fetches the URL with the
   `cf_clearance` cookie from its own egress. If the solve happened over PIA, the

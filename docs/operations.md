@@ -311,6 +311,34 @@ kavita         /personal (read-only) for comics
   `/run/homelab/secrets/media.env`. Only gluetun reads that file; the \*arr
   containers stay outside the tunnel.
 
+### When the tunnel will not come up
+
+`TLS Error: TLS key negotiation failed to occur within 60 seconds` from gluetun,
+repeating on several `[AF_INET]…` remotes, is stale server data rather than a
+firewall or credential fault: bad credentials log `AUTH_FAILED`, and a blocked
+port hangs on one address instead of moving to the next. PIA retires server IPs
+regularly, and gluetun prefers its own persisted list in
+`/srv/docker/media/gluetun` when that file is newer than the image's baked-in
+data, so it can keep dialling addresses that no longer exist.
+
+Refresh the list, then recreate gluetun **and** qBittorrent, because qBittorrent
+lives in gluetun's network namespace and a new namespace leaves it stranded:
+
+```bash
+sudo docker run --rm -v /srv/docker/media/gluetun:/gluetun \
+  qmcgaw/gluetun:v3.41.3 update -enduser -providers "private internet access"
+cd /opt/homelab
+sudo docker compose -f stacks/media/compose.yaml up -d --force-recreate \
+  gluetun qbittorrent
+```
+
+`-providers` takes the same name as `VPN_SERVICE_PROVIDER`.
+
+Use the gluetun tag from `stacks/media/compose.yaml` in the `docker run`; the
+updater must write the layout that image reads. `UPDATER_PERIOD=480h` keeps the
+list fresh, but the updater only runs *after* a tunnel is up, so it prevents the
+next occurrence and cannot rescue one that already picked a dead IP.
+
 ### Anti-bot solver (Byparr)
 
 Cloudflare-protected indexers need a browser to hand Prowlarr a `cf_clearance`
@@ -850,6 +878,7 @@ common symptoms:
 | symptom | look at |
 | --- | --- |
 | VPN clients get no internet but ping works | `ufw route allow in on wg0`, wg-easy `interfaces_table.device` |
+| gluetun loops on `TLS key negotiation failed` | PIA retired those server IPs; refresh the list (Media → "When the tunnel will not come up") |
 | CI jobs fail instantly with `Cannot connect to the Docker daemon` | runner socket inode is stale; run `scripts/docker-socket-refresh.sh` or `docker restart forgejo-runner` |
 | Admin UIs return 403 | split-horizon DNS / `/etc/hosts`, Cloudflare proxy |
 | `home.sakul-flee.de` returns 400 | HA rejects Caddy's `X-Forwarded-For`; set `http.trusted_proxies` |
