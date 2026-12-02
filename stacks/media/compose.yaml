@@ -67,7 +67,7 @@ services:
       - proxy
 
   qbittorrent:
-    image: lscr.io/linuxserver/qbittorrent:5.3.1
+    image: lscr.io/linuxserver/qbittorrent:20.04.1
     container_name: qbittorrent
     restart: unless-stopped
     # Runs inside gluetun's network namespace, so it has no route that is not
