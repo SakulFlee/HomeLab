@@ -24,6 +24,7 @@ install -d -m 0700 "${RUNTIME_SECRETS_DIR}"
 install -d -m 0700 "${RUNTIME_SECRETS_DIR}/forgejo"
 install -d -m 0700 "${RUNTIME_SECRETS_DIR}/paperless"
 install -d -m 0700 "${RUNTIME_SECRETS_DIR}/firefly"
+install -d -m 0700 "${RUNTIME_SECRETS_DIR}/firefly-fints"
 
 tmp="$(mktemp /run/homelab/secrets/.decrypted.XXXXXX)"
 iot_conf_tmp=""
@@ -151,6 +152,22 @@ firefly_cron_token="$(jq -j '.firefly_static_cron_token' "${tmp}")"
 write_secret firefly_app_key "${RUNTIME_SECRETS_DIR}/firefly/firefly_app_key"
 write_secret firefly_db_password "${RUNTIME_SECRETS_DIR}/firefly/firefly_db_password"
 write_secret firefly_static_cron_token "${RUNTIME_SECRETS_DIR}/firefly/firefly_static_cron_token"
+
+# The FinTS cron sidecar posts failures and 90-day re-auth prompts to a
+# Fluxer/Discord webhook. A dedicated key keeps the channel separate from the
+# deploy notices; fall back to the general Fluxer webhook when it is absent.
+# Only the URL is mounted into the sidecar, not the whole notify.env with the
+# ntfy credentials.
+fints_webhook="$(jq -j '.firefly_fints_webhook_url // .fluxer_webhook_url // ""' "${tmp}")"
+if [[ -n "${fints_webhook}" ]]; then
+  printf '%s' "${fints_webhook}" > "${RUNTIME_SECRETS_DIR}/firefly-fints/webhook.tmp"
+  install -m 0400 -o root -g root \
+    "${RUNTIME_SECRETS_DIR}/firefly-fints/webhook.tmp" \
+    "${RUNTIME_SECRETS_DIR}/firefly-fints/webhook"
+  rm -f "${RUNTIME_SECRETS_DIR}/firefly-fints/webhook.tmp"
+else
+  rm -f "${RUNTIME_SECRETS_DIR}/firefly-fints/webhook"
+fi
 
 # Compose env-file values are interpolated: a literal $ starts a variable. A
 # bcrypt hash or a random token containing $ would otherwise be mangled. Escape

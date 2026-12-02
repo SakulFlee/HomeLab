@@ -32,6 +32,7 @@ Optional, and skipped when absent:
 | --- | --- |
 | `ntfy_url` | ntfy topic for failure alerts |
 | `fluxer_webhook_url` | Fluxer channel webhook, Discord-style payload |
+| `firefly_fints_webhook_url` | optional dedicated Fluxer/Discord webhook for FinTS failures; falls back to `fluxer_webhook_url` |
 | `healthchecks_pull_url` | dead-man's switch for the daily backup chain |
 | `healthchecks_check_url` | dead-man's switch for the weekly restic check |
 

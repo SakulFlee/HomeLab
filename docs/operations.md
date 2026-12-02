@@ -728,9 +728,14 @@ it is WireGuard-only. The CSV/Data Importer path stays available as a fallback.
   `skip_transaction_review: "true"`. Manual configs use a leading underscore,
   e.g. `_ing-manual.json`; the runner only matches `ing-*.json`, so they stay
   in the start-page dropdown but out of the daily run. The depot has no IBAN,
-  so it is manual (and may return no transactions at all). Logs are in
-  `docker logs firefly-fints-cron`; a failure there is not yet wired into the
-  notification chain, so check it after the 60-day retention window matters.
+  so it is manual (and may return no transactions at all).
+- On failure, or when the response contains FinTS `9942`, the runner posts a
+  Fluxer/Discord message and logs it. The URL is rendered from
+  `firefly_fints_webhook_url`, falling back to `fluxer_webhook_url`, into
+  `/run/homelab/secrets/firefly-fints/webhook`; only that file is mounted into
+  the sidecar. A `9942` message tells you to log in at ing.de and refresh
+  `bank_fints_persistence`. Without a webhook the run still logs to
+  `docker logs firefly-fints-cron`.
 
 ## Ollama (local AI)
 

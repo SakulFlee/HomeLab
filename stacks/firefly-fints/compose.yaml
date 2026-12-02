@@ -60,11 +60,20 @@ services:
       # the same directory through its own mount.
       - /srv/docker/firefly-fints/configurations:/configs:ro
       - ./run-imports.sh:/usr/local/bin/run-imports.sh:ro
+      # Only the rendered webhook URL, not the whole notify.env. The directory
+      # exists even when no webhook is configured; the script then logs.
+      - /run/homelab/secrets/firefly-fints:/run/secrets/firefly-fints:ro
+    extra_hosts:
+      # Fluxer webhooks are usually https://fluxer.sakul-flee.de/...; the host
+      # maps that name to 127.0.0.1 for Caddy, but the container does not inherit
+      # /etc/hosts. host-gateway keeps the name on the host's Caddy, which serves
+      # the site and its certificate.
+      - "fluxer.sakul-flee.de:host-gateway"
     command:
       - sh
       - -c
       - |
-        apk add --no-cache tzdata
+        apk add --no-cache tzdata curl jq
         ln -sf /usr/share/zoneinfo/$$TZ /etc/localtime
         echo "0 4 * * * sh /usr/local/bin/run-imports.sh" | crontab -
         exec crond -f -L /dev/stdout
