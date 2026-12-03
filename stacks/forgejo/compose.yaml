@@ -27,6 +27,19 @@ services:
       FORGEJO__repository__ROOT: /data/git/gitea-repositories
       FORGEJO__repository__MAX_CREATION_LIMIT: "0"
       FORGEJO__repo-archive__PATH: /data/repo-archive
+      # Source archives are cached per commit under repo-archive, on demand,
+      # and are not release artifacts. A crawler or CI walking commits can
+      # create one zip, tar.gz and .bundle per commit; on a large repository
+      # that filled the disk. Clone/pull, LFS, Actions checkout and release
+      # binaries do not use them. This switch only guards the web UI: the API
+      # archive endpoint does not check it, so the cleanup cron below is the
+      # real backstop.
+      FORGEJO__repository__DISABLE_DOWNLOAD_SOURCE_ARCHIVES: "true"
+      # Default is @midnight with OLDER_THAN 24h, which lets a day of bot
+      # requests accumulate. Sweep every 30 minutes and drop anything older
+      # than an hour; a re-request simply regenerates the archive.
+      FORGEJO__cron_0X2E_archive_cleanup__SCHEDULE: "@every 30m"
+      FORGEJO__cron_0X2E_archive_cleanup__OLDER_THAN: 1h
 
       FORGEJO__server__DOMAIN: forgejo.sakul-flee.de
       FORGEJO__server__ROOT_URL: https://forgejo.sakul-flee.de/

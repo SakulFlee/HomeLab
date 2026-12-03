@@ -139,6 +139,18 @@ of data directories. Inspecting and reversible changes are fine.
   instance key is at `/srv/docker/forgejo/data/git/.gnupg`; set `GNUPGHOME`
   there because Forgejo runs git with `HOME=/data/home`. In env form the dot in
   the section name is `_0X2E_`.
+- **Forgejo's repo archive cache is per commit, not per release.** A cached
+  zip/tar.gz/`.bundle` for every distinct commit requested lands under
+  `/srv/docker/forgejo/archive/<repoID>/`; a crawler or CI walking a large
+  repo's history can fill the disk even when only one release was published.
+  The default cleanup is `@midnight` with `OLDER_THAN=24h`, so a day of
+  requests accumulates. The stack disables web source downloads
+  (`DISABLE_DOWNLOAD_SOURCE_ARCHIVES`) and sweeps every 30 minutes, but that
+  switch does **not** guard the API archive endpoint (v17
+  `routers/api/v1/repo/download.go`),
+  so keep the `[cron.archive_cleanup]` schedule. Delete through the admin
+  button or the cron, not `rm`, so the `repo_archiver` rows go too. The
+  directory is already excluded from restic (`backup.sh`).
 - **SMB mounts need `domain=WORKGROUP` and `cifs-utils`.** `mount.cifs` sends
   no domain unless the credentials file names one; `smbclient` defaults to
   `WORKGROUP`, so a share can work from `smbclient` and fail from `mount` with a
