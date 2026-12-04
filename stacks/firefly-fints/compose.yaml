@@ -46,7 +46,7 @@ services:
     # Runs every ing-*.json except ing-depot.json at 04:00, sequentially.
     # The depot has no IBAN and therefore no automation block; it stays a
     # manual UI job. See run-imports.sh and docs/operations.md.
-    image: alpine:3.24
+    image: alpine:3.25
     container_name: firefly-fints-cron
     restart: unless-stopped
     init: true

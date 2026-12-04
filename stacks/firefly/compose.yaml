@@ -109,7 +109,7 @@ services:
     # Upstream's cron container. Firefly's entrypoint does not run the daily
     # job itself, so this hits /api/v1/cron with STATIC_CRON_TOKEN at 03:00
     # local time.
-    image: alpine:3.24
+    image: alpine:3.25
     container_name: firefly-cron
     restart: unless-stopped
     init: true
