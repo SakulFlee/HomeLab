@@ -99,7 +99,7 @@ home.sakul-flee.de {
 }
 
 paperless.sakul-flee.de {
-	import vpn_only
+# 	import vpn_only
 
 	# Plain http:// upstream: Caddy terminates TLS and Paperless speaks HTTP on
 	# 8000 inside the stack. header_up Host is required, not cosmetic: Paperless
