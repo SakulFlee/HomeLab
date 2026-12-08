@@ -185,7 +185,7 @@ services:
       - default
 
   gotenberg:
-    image: gotenberg/gotenberg:9.10
+    image: gotenberg/gotenberg:9.13
     container_name: paperless-gotenberg
     restart: unless-stopped
     # The chromium route converts .eml files. It must not fetch external
